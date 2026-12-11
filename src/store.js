@@ -22,6 +22,7 @@ try {
 if (!data || data.v !== 1) data = seed();
 
 const subs = new Set();
+let lastSig = '';
 export const get = () => data;
 export const subscribe = (f) => {
   subs.add(f);
@@ -40,6 +41,7 @@ function persist() {
 }
 
 export function update(fn) {
+  lastSig = ''; // 이 폰에서 바꾼 것은 다음 읽기에서 서버 내용으로 맞춘다
   fn(data);
   normalize(data);
   persist();
@@ -69,6 +71,10 @@ export async function pull() {
   try {
     const s = await sv.load(data?.me?.name || randomNick());
     if (s) {
+      // 서버에서 읽은 내용이 그대로면 화면을 다시 그리지 않는다(입력 중 포커스·글자·깜빡임 보호)
+      const sig = JSON.stringify(s);
+      if (sig === lastSig) return;
+      lastSig = sig;
       data = s;
       subs.forEach((f) => f(data));
     }

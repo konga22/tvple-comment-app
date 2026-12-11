@@ -24,7 +24,12 @@ async function call(path, init = {}, auth = true) {
 }
 
 // 가입 없이 폰마다 사용자 하나를 받는다(익명 로그인). 받은 토큰은 이 브라우저에만 저장한다.
-export async function signIn() {
+let signing = null;
+// 동시에 여러 곳에서 부르면 로그인(익명 가입)을 한 번만 하고 같은 결과를 나눠 쓴다
+export function signIn() {
+  return (signing ||= doSignIn().finally(() => (signing = null)));
+}
+async function doSignIn() {
   if (session && session.expires_at * 1000 > Date.now() + 60000) return session.user.id;
   if (session?.refresh_token) {
     try {

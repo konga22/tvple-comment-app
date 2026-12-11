@@ -18,7 +18,7 @@ export function home(root) {
 
     let promptHtml;
     if (r.status === 'idle') promptHtml = `<p class="home__prompt is-empty">아직 방이 안 깨었어요</p>`;
-    else promptHtml = `<p class="home__prompt">"${esc(r.prompt)}"</p>`;
+    else promptHtml = `<p class="home__prompt">"${esc(r.prompt)}"</p>${r.topic ? `<p class="home__topic">오늘의 주제 · ${esc(r.topic)}</p>` : ''}`;
 
     let action;
     if (r.status === 'announced') action = `<button class="btn" data-act="result">1등 발표 보기</button>`;

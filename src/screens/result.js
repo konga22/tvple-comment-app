@@ -75,7 +75,7 @@ export function result(root) {
       <div class="topbar"><button class="iconbtn" data-back aria-label="방으로">${ICON.back}</button><span></span><span style="width:44px"></span></div>
       <div class="result__head">
         <p class="h1 who">${av(w.authorId, nameOf(w.authorId, d), 32, d)}오늘의 1등 · ${esc(winner)}</p>
-        <p class="small" style="margin:0">${second}</p>
+        <p class="small" style="margin:0">${d.round.topic ? `주제 ${esc(d.round.topic)} · ` : ''}${second}</p>
       </div>
       <div class="photo">${ICON.crown}<img src="${w.img}" alt="오늘의 1등 사진" draggable="false" /><div class="layer"></div></div>
       <footer class="dock">${action}<button class="link" data-next>다음 라운드로 넘어가기</button></footer>`;

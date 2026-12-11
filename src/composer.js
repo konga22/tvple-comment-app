@@ -79,10 +79,13 @@ export function openComposer({ host, photo, postId, x, y, onPosted, onClose }) {
     dot.remove();
     if (onClose) onClose();
   };
+  let sent = false; // 연타로 같은 댓글이 두 번 가지 않게
   const submit = () => {
-    if (!text.value.trim()) return;
+    if (sent || !text.value.trim()) return;
+    sent = true;
     const c = addComment(postId, { x: pos.x, y: pos.y, text: text.value, style, name: nick.value });
     if (!c) {
+      sent = false;
       toast('지금은 댓글을 달 수 없어요');
       return;
     }

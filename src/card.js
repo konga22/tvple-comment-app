@@ -20,6 +20,7 @@ function loadImage(src) {
     const i = new Image();
     i.onload = () => res(i);
     i.onerror = () => rej(new Error('사진을 읽지 못했어요'));
+    if (/^https?:/.test(src)) i.crossOrigin = 'anonymous'; // 서버 서명 주소 사진도 캔버스를 오염시키지 않고 저장되게
     i.src = src;
   });
 }
