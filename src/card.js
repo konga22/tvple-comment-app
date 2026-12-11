@@ -1,0 +1,234 @@
+// 9:16 공유 카드(1080×1920). 화면에서 캔버스로 그린다. 서버 합성 없음.
+// 스토리 앱이 가리는 곳(위 약 250px, 아래 약 340px)에는 꼭 필요한 글자를 두지 않는다. 앱 이름·주소·QR은 돌아오는 길이라 둔다.
+import qrcode from 'qrcode-generator';
+import { get, commentsOf, nameOf, inviteLink, shortLink } from './store.js';
+import { visibleComments } from './comments.js';
+import { copyText, toast, $ } from './util.js';
+import { ICON } from './icons.js';
+
+const W = 1080;
+const H = 1920;
+const PX = 90;
+const PY = 210;
+const PW = 900;
+const PH = 1440;
+const K = PW / 390; // 화면 글자 크기를 카드 크기로 키우는 배율
+const FONT = 'Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+
+function loadImage(src) {
+  return new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = () => rej(new Error('사진을 읽지 못했어요'));
+    i.src = src;
+  });
+}
+
+function roundRect(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+export async function renderCard(post) {
+  const d = get();
+  await Promise.all(
+    ['500', '700', '800'].map((w) => document.fonts.load(`${w} 40px Pretendard`, '티비플 뭐해? 가나다라 1등 0123456789'))
+  ).catch(() => {});
+  const img = await loadImage(post.img);
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d');
+
+  c.fillStyle = '#15161a';
+  c.fillRect(0, 0, W, H);
+
+  // 윗줄: 소환 멘트와 날짜
+  c.textBaseline = 'alphabetic';
+  c.fillStyle = '#f4f4f2';
+  c.font = `800 48px ${FONT}`;
+  let prompt = `"${d.round.prompt || '뭐해?'}"`;
+  while (c.measureText(prompt).width > 640 && prompt.length > 4) prompt = `${prompt.slice(0, -2)}…"`;
+  c.fillText(prompt, PX, 160);
+  c.fillStyle = '#9a9ca3';
+  c.font = `500 32px ${FONT}`;
+  c.textAlign = 'right';
+  const dt = new Date(post.ts);
+  c.fillText(`${dt.getMonth() + 1}월 ${dt.getDate()}일`, PX + PW, 160);
+  c.textAlign = 'left';
+
+  // 사진 5:8
+  c.save();
+  roundRect(c, PX, PY, PW, PH, 16);
+  c.clip();
+  c.drawImage(img, PX, PY, PW, PH);
+  c.restore();
+
+  // 댓글을 구워 넣는다 (최대 15개)
+  const list = visibleComments(post.id, 'all');
+  c.textBaseline = 'middle';
+  for (const cm of list) {
+    const px = PX + cm.x * PW;
+    const py = PY + cm.y * PH;
+    const fs = (cm.style === 'barrage' ? 17 : 14) * K;
+    c.font = `800 ${fs}px ${FONT}`;
+    const tw = c.measureText(cm.text).width;
+    const padX = 10 * K;
+    const bw = tw + padX * 2;
+    const bh = fs * 1.25 + 12 * K;
+    let bx = Math.min(Math.max(px - bw / 2, PX + 10), PX + PW - 10 - bw);
+    let by;
+    if (cm.style === 'arrow') {
+      by = Math.min(Math.max(py - bh - 8 * K, PY + 8), PY + PH - bh - 8);
+      c.fillStyle = 'rgba(21,22,26,.85)';
+      roundRect(c, bx, by, bw, bh, 12 * K);
+      c.fill();
+      const tx = Math.min(Math.max(px, bx + 24), bx + bw - 24);
+      c.beginPath();
+      c.moveTo(tx - 8 * K, by + bh - 1);
+      c.lineTo(tx + 8 * K, by + bh - 1);
+      c.lineTo(tx, by + bh + 8 * K);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#f4f4f2';
+      c.fillText(cm.text, bx + padX, by + bh / 2 + 1);
+    } else if (cm.style === 'stamp') {
+      by = Math.min(Math.max(py - bh / 2, PY + 8), PY + PH - bh - 8);
+      c.save();
+      c.translate(bx + bw / 2, by + bh / 2);
+      c.rotate((-5 * Math.PI) / 180);
+      c.fillStyle = 'rgba(21,22,26,.85)';
+      roundRect(c, -bw / 2, -bh / 2, bw, bh, 6 * K);
+      c.fill();
+      c.lineWidth = 2 * K;
+      c.strokeStyle = '#f4f4f2';
+      c.stroke();
+      c.fillStyle = '#f4f4f2';
+      c.fillText(cm.text, -bw / 2 + padX, 1);
+      c.restore();
+    } else {
+      by = Math.min(Math.max(py - bh / 2, PY + 8), PY + PH - bh - 8);
+      c.lineWidth = 6;
+      c.strokeStyle = 'rgba(0,0,0,.85)';
+      c.lineJoin = 'round';
+      c.strokeText(cm.text, bx + padX, by + bh / 2);
+      c.fillStyle = '#f4f4f2';
+      c.fillText(cm.text, bx + padX, by + bh / 2);
+    }
+  }
+
+  // 1등 왕관
+  if (d.round.winnerPostId === post.id) {
+    c.fillStyle = '#ffca28';
+    const cx = PX + 24;
+    const cy = PY + 24;
+    const s = 3.4;
+    c.beginPath();
+    c.moveTo(cx + 3 * s, cy + 19 * s);
+    c.lineTo(cx + 1 * s, cy + 6 * s);
+    c.lineTo(cx + 8 * s, cy + 11 * s);
+    c.lineTo(cx + 12 * s, cy + 3 * s);
+    c.lineTo(cx + 16 * s, cy + 11 * s);
+    c.lineTo(cx + 23 * s, cy + 6 * s);
+    c.lineTo(cx + 21 * s, cy + 19 * s);
+    c.closePath();
+    c.fill();
+  }
+
+  // 아랫줄: 앱 이름 + 짧은 주소, 오른쪽 QR
+  c.textBaseline = 'alphabetic';
+  c.fillStyle = '#ffca28';
+  c.font = `800 56px ${FONT}`;
+  c.fillText('티비플', PX, 1752);
+  c.fillStyle = '#f4f4f2';
+  c.font = `500 36px ${FONT}`;
+  c.fillText(shortLink(d), PX, 1804);
+
+  const qr = qrcode(0, 'M');
+  qr.addData(inviteLink(d));
+  qr.make();
+  const n = qr.getModuleCount();
+  const box = 140;
+  const qx = 880;
+  const qy = 1670;
+  c.fillStyle = '#ffffff';
+  roundRect(c, qx, qy, box, box, 10);
+  c.fill();
+  const pad = 10;
+  const cell = (box - pad * 2) / n;
+  c.fillStyle = '#15161a';
+  for (let r = 0; r < n; r++) {
+    for (let k = 0; k < n; k++) {
+      if (qr.isDark(r, k)) c.fillRect(qx + pad + k * cell, qy + pad + r * cell, Math.ceil(cell), Math.ceil(cell));
+    }
+  }
+  return cv;
+}
+
+// 카드 미리보기 화면. 길게 눌러 저장도 되고, 버튼으로 공유 창을 열 수도 있다.
+export async function openCardView(host, post) {
+  const view = document.createElement('div');
+  view.className = 'cardview';
+  view.innerHTML = `
+    <div class="cardview__bar">
+      <button class="iconbtn" data-close aria-label="닫기">${ICON.back}</button>
+      <span class="small">인스타 스토리 한 장 (9:16)</span>
+      <span style="width:44px"></span>
+    </div>
+    <div class="small" data-loading style="margin:auto">카드를 만드는 중…</div>`;
+  host.appendChild(view);
+  $('[data-close]', view).addEventListener('click', () => view.remove());
+
+  try {
+    const cv = await renderCard(post);
+    const url = cv.toDataURL('image/png');
+    const link = inviteLink(get());
+    $('[data-loading]', view).remove();
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = '9:16 공유 카드';
+    view.appendChild(img);
+    const hint = document.createElement('p');
+    hint.className = 'small';
+    hint.style.margin = '0';
+    hint.textContent = '이미지를 길게 눌러도 저장돼요';
+    view.appendChild(hint);
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.textContent = '이미지 저장하기';
+    view.appendChild(btn);
+
+    const copied = await copyText(link);
+    if (copied) toast('인스타 링크 스티커용 주소를 복사했어요');
+
+    btn.addEventListener('click', async () => {
+      const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+      const file = new File([blob], 'tvple-card.png', { type: 'image/png' });
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], text: link });
+          return;
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'tvple-card.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast('저장 창이 안 뜨면 이미지를 길게 눌러 주세요');
+    });
+  } catch (e) {
+    const l = $('[data-loading]', view);
+    if (l) l.textContent = e.message || '카드를 만들지 못했어요. 다시 해 볼까요?';
+  }
+}
+
+

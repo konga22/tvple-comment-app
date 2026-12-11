@@ -1,0 +1,75 @@
+import './styles/fonts.css';
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/screens.css';
+import { route, start, go } from './router.js';
+import { get, tick, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll } from './store.js';
+import { home } from './screens/home.js';
+import { detail } from './screens/detail.js';
+import { newRoom, settings, ownerCode } from './screens/room.js';
+import { mySettings } from './screens/me.js';
+import { wakeScreen } from './screens/wake.js';
+import { invite } from './screens/invite.js';
+import { result } from './screens/result.js';
+import { past } from './screens/past.js';
+
+route('/', home);
+route('/photo/:id', detail);
+route('/new', newRoom);
+route('/owner-code', ownerCode);
+route('/settings', settings);
+route('/wake', (r) => wakeScreen(r, {}));
+route('/me', mySettings);
+route('/i/:code', invite);
+route('/result', result);
+route('/past', past);
+
+// 방을 열 때 한 번 시각을 계산한다 (서버 작업 없이)
+update(() => {});
+start(document.getElementById('app'));
+setInterval(tick, 1000);
+
+// PC에서는 390×844 틀이 창 높이에 맞게 줄어든다
+const fit = () => {
+  const k = Math.min(1, (window.innerHeight - 24) / 844);
+  document.getElementById('phone').style.setProperty('--k', String(k));
+};
+fit();
+addEventListener('resize', fit);
+
+// PC에서만 보이는 시험용 화면 이동 (폰에서는 방 설정의 시연 도구)
+const dev = document.getElementById('dev');
+dev.innerHTML = `
+  <h2>시험용 화면 이동</h2>
+  <p>가짜 데이터로 돌아가요. 서버는 아직 없어요.</p>
+  <button data-g="#/">우리 방 홈</button>
+  <button data-g="#/new">방 만들기</button>
+  <button data-g="#/wake">방 깨우기 (호스트일 때)</button>
+  <button data-g="invite">초대 링크 첫 화면</button>
+  <button data-g="#/result">1등 발표 (발표 후)</button>
+  <button data-g="#/past">지난 1등</button>
+  <button data-g="#/settings">방 설정</button>
+  <button data-g="#/me">내 설정</button>
+  <p class="dim" style="margin-top:16px">시연</p>
+  <button data-a="announce">지금 바로 1등 발표하기</button>
+  <button data-a="photo">내 시험용 사진 올리기</button>
+  <button data-a="next">다음 라운드 시작</button>
+  <button data-a="sleep">호스트가 잠수한 날</button>
+  <button data-a="reset">처음 상태로</button>`;
+dev.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.g === 'invite') return go(`#/i/${get().room.code}`);
+  if (b.dataset.g) return go(b.dataset.g);
+  const a = {
+    announce: () => (announceNow(), go('#/result')),
+    photo: () => (addFakePost(), go('#/')),
+    next: () => (get().round.status === 'announced' ? (startNextRound(), go('#/')) : go('#/')),
+    sleep: () => (makeHostSleep(), go('#/')),
+    reset: () => (resetAll(), go('#/')),
+  }[b.dataset.a];
+  if (a) a();
+});
+
+// 시험·점검용 손잡이
+window.__tvple = { get, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll };

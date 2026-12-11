@@ -1,0 +1,20 @@
+{
+  "name": "tvple-comment-app",
+  "version": "0.1.0",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4"
+  },
+  "private": true,
+  "type": "module"
+}

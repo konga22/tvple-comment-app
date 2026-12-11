@@ -1,0 +1,390 @@
+// 상태 저장소 + 하루 흐름 규칙.
+// 서버 작업(정해진 시각에 도는 일)은 두지 않는다. 방을 열 때와 1초마다 현재 시각으로 계산해서 상태를 바꾼다.
+import { seed, randomNick, fakePhoto } from './fake.js';
+import { uid } from './util.js';
+
+const KEY = 'tvple-proto-v1';
+const HOUR = 3600 * 1000;
+export const AUTO_OPEN_TEXT = '오늘 호스트 잠수! 아무나 첫 컷 던져';
+
+let data = null;
+try {
+  data = JSON.parse(localStorage.getItem(KEY) || 'null');
+} catch {
+  data = null;
+}
+if (!data || data.v !== 1) data = seed();
+
+const subs = new Set();
+export const get = () => data;
+export const subscribe = (f) => {
+  subs.add(f);
+  return () => subs.delete(f);
+};
+export let saveFailed = false;
+
+function persist() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+    saveFailed = false;
+  } catch {
+    saveFailed = true; // 사진이 쌓여 저장 공간이 찼다. 새로고침하면 마지막 상태가 사라진다
+  }
+}
+
+export function update(fn) {
+  fn(data);
+  normalize(data);
+  persist();
+  subs.forEach((f) => f(data));
+}
+
+// 1초마다 부른다. 시각이 지나 상태가 바뀌었으면(밤 10시 발표, 저녁 8시 자동 오픈) 저장하고 알린다.
+const tickSubs = new Set();
+export const onTick = (f) => {
+  tickSubs.add(f);
+  return () => tickSubs.delete(f);
+};
+export function tick() {
+  const st = data.round.status;
+  normalize(data);
+  if (data.round.status !== st) {
+    persist();
+    subs.forEach((f) => f(data));
+  } else tickSubs.forEach((f) => f(data));
+}
+
+export function resetAll() {
+  data = seed();
+  persist();
+  subs.forEach((f) => f(data));
+}
+
+// 정해진 시각이 지났는지 방을 열 때 계산한다(서버 작업 없이).
+export function nextAt(hour, from) {
+  const d = new Date(from);
+  d.setHours(hour, 0, 0, 0);
+  if (+d <= from) d.setDate(d.getDate() + 1);
+  return +d;
+}
+
+export function normalize(d, now = Date.now()) {
+  const r = d.round;
+  if (r.status === 'idle' && now >= r.autoOpenAt) {
+    r.status = 'open';
+    r.openedAt = r.autoOpenAt;
+    r.prompt = AUTO_OPEN_TEXT;
+    r.auto = true;
+    r.announceAt = nextAt(22, now);
+  }
+  if (r.status === 'open' && now >= r.announceAt) announce(d, now);
+}
+
+// ----- 읽기 -----
+export const me = (d = data) => d.me;
+export const nameOf = (id, d = data) => d.room.members.find((m) => m.id === id)?.name || '누군가';
+export const roundPosts = (d = data) =>
+  d.posts.filter((p) => p.roundId === d.round.id).sort((a, b) => a.ts - b.ts);
+export const commentsOf = (postId, d = data) =>
+  d.comments.filter((c) => c.postId === postId).sort((a, b) => a.ts - b.ts);
+export const score = (p, d = data) => commentsOf(p.id, d).length;
+export const commenterCount = (p, d = data) => new Set(commentsOf(p.id, d).map((c) => c.authorId)).size;
+export const MIN_POSTS_FOR_CROWN = 2;
+export const soloPost = (d = data) => d.posts.find((p) => p.id === d.round.soloPostId) || null;
+export const iPosted = (d = data) => roundPosts(d).some((p) => p.authorId === d.me.id);
+export const isHost = (d = data) => d.round.hostId === d.me.id;
+export const isRoomOwner = (d = data) => d.room.ownerId === d.me.id;
+export const avatarOf = (id, d = data) =>
+  d.room.members.find((m) => m.id === id)?.avatar || (id === d.me.id ? d.me.avatar : '') || '';
+// 방장이 켜 둔 방에서만 사진 주인이 댓글을 지우고 끌 수 있다 (사용자 결정, 기본 켜짐 확정)
+export const ownerControlOn = (d = data) => d.room.ownerControl !== false;
+export const winnerPost = (d = data) => d.posts.find((p) => p.id === d.round.winnerPostId) || null;
+
+export function phase(d = data) {
+  return d.round.status; // idle | open | announced
+}
+
+// 지금 이 폰의 사람이 댓글을 달 수 있나. 이유까지 돌려준다.
+export function commentGate(d = data, post = null) {
+  if (d.round.status === 'announced') return { ok: false, why: 'closed' };
+  if (post && post.roundId !== d.round.id) return { ok: false, why: 'closed' }; // 지난 라운드 사진
+  if (post && d.room.ownerControl !== false && post.commentsOn === false) return { ok: false, why: 'off' };
+  if (!d.room.lock) return { ok: true };
+  if (iPosted(d)) return { ok: true };
+  const mine = d.comments.filter(
+    (c) => c.authorId === d.me.id && roundPosts(d).some((p) => p.id === c.postId)
+  ).length;
+  if (mine === 0) return { ok: true, taste: true }; // 잠금 방에서도 누구나 하루 1개는 공짜
+  return { ok: false, why: 'lock' };
+}
+
+export function wakeEligibility(d = data, now = Date.now()) {
+  const r = d.round;
+  if (r.status !== 'idle') return 'none';
+  if (r.hostId === d.me.id || r.anyoneWake) return 'host'; // 호스트의 특권은 방 깨우기 알림 하나
+  return 'wait';
+}
+
+export function countdownText(d = data, now = Date.now()) {
+  const r = d.round;
+  if (r.status === 'announced') return '오늘의 1등이 나왔어요';
+  if (r.status === 'idle') {
+    if (r.anyoneWake) return '오늘은 아무나 방을 깨울 수 있어요';
+    return `저녁 8시까지 안 깨우면 방이 저절로 열려요`;
+  }
+  const left = Math.max(0, r.announceAt - now);
+  const s = Math.ceil(left / 1000);
+  const t =
+    s >= 3600
+      ? `${Math.floor(s / 3600)}시간${Math.floor((s % 3600) / 60) ? ` ${Math.floor((s % 3600) / 60)}분` : ''}`
+      : s >= 60
+        ? `${Math.floor(s / 60)}분`
+        : `${s}초`;
+  return `1등 발표까지 ${t}`;
+}
+
+// ----- 쓰기 (update 안에서 부른다) -----
+export function wake(d, { prompt, topic }, now = Date.now()) {
+  const r = d.round;
+  r.status = 'open';
+  r.openedAt = now;
+  r.prompt = (prompt || '').trim() || '뭐해?';
+  r.topic = topic || '';
+  r.wokenBy = d.me.id;
+  r.announceAt = nextAt(22, now);
+}
+
+// 순위: 댓글 수 → 같으면 댓글을 단 사람 수 → 그래도 같으면 먼저 올린 사진(사용자 확정).
+export function rankPosts(d = data) {
+  return [...roundPosts(d)].sort(
+    (a, b) => score(b, d) - score(a, d) || commenterCount(b, d) - commenterCount(a, d)
+  );
+}
+
+export function announce(d, now = Date.now()) {
+  const r = d.round;
+  const ps = roundPosts(d);
+  const ranked = rankPosts(d);
+  const w = ps.length >= MIN_POSTS_FOR_CROWN ? ranked[0] : null; // 사진 2장 이상일 때만 왕관
+  let nextHostId = null;
+  r.streakSkip = false;
+  if (w) {
+    // 같은 사람이 2번 연속 1등이면 내일 호스트는 2등(다른 사람)에게 넘어간다.
+    const last = d.history[d.history.length - 1];
+    const lastAuthor = last && d.posts.find((p) => p.id === last.postId)?.authorId;
+    if (lastAuthor && lastAuthor === w.authorId) {
+      const second = ranked.find((p) => p.authorId !== w.authorId);
+      if (second) {
+        nextHostId = second.authorId;
+        r.streakSkip = true;
+      }
+    } else nextHostId = w.authorId;
+  }
+  r.status = 'announced';
+  r.announcedAt = now;
+  r.winnerPostId = w ? w.id : null;
+  r.soloPostId = !w && ps.length === 1 ? ps[0].id : null; // 혼자 올린 날
+  r.nextHostId = nextHostId; // 없으면 내일은 아무나 깨운다
+}
+
+export function announceNow() {
+  update((d) => {
+    if (d.round.status === 'idle') wake(d, { prompt: '시연용으로 바로 깨웠어요' });
+    if (d.round.status === 'open') announce(d);
+  });
+}
+
+export function startNextRound() {
+  update((d) => {
+    const r = d.round;
+    const hostId = r.nextHostId || null;
+    if (r.winnerPostId) d.history.push({ roundId: r.id, postId: r.winnerPostId, prompt: r.prompt, at: r.announcedAt || Date.now() });
+    const now = Date.now();
+    d.round = {
+      id: `r_${uid()}`,
+      hostId,
+      anyoneWake: !hostId,
+      prompt: '',
+      topic: '',
+      status: 'idle',
+      createdAt: now,
+      openedAt: null,
+      autoOpenAt: nextAt(20, now),
+      announceAt: null,
+      winnerPostId: null,
+    };
+  });
+}
+
+export function makeHostSleep() {
+  // 시연: 호스트가 잠수한 날을 만든다. 새 라운드를 열고 마감 시각을 지금으로 당긴다.
+  startNextRound();
+  update((d) => {
+    d.round.autoOpenAt = Date.now() - 1;
+  });
+}
+
+export function addPost(img) {
+  update((d) => {
+    d.posts.push({
+      id: `p_${uid()}`,
+      roundId: d.round.id,
+      authorId: d.me.id,
+      img,
+      hearts: [],
+      saveOpen: false,
+      commentsOn: true,
+      ts: Date.now(),
+    });
+    if (!d.me.joined) {
+      d.me.joined = true;
+      d.room.members.push({ id: d.me.id, name: d.me.name });
+    }
+  });
+}
+
+export function addFakePost() {
+  const kinds = ['desk', 'ramen', 'lecture', 'cat'];
+  const k = kinds[Math.floor(Math.random() * kinds.length)];
+  addPost(fakePhoto(k, data.me.name));
+}
+
+export function addComment(postId, { x, y, text, style, name }) {
+  const gate = commentGate(data, data.posts.find((p) => p.id === postId));
+  if (!gate.ok) return null;
+  const c = {
+    id: `c_${uid()}`,
+    postId,
+    authorId: data.me.id,
+    name: (name || data.me.name).trim().slice(0, 8) || data.me.name,
+    x,
+    y,
+    text: text.trim().slice(0, 20),
+    style,
+    ts: Date.now(),
+    taste: !!gate.taste,
+  };
+  update((d) => d.comments.push(c));
+  return c;
+}
+
+// 이름을 바꾸면 방금 단 맛보기 댓글의 작성자 이름도 같이 바뀐다
+export function renameMe(name) {
+  update((d) => {
+    const n = (name || '').trim().slice(0, 8) || d.me.name;
+    d.me.name = n;
+    const m = d.room.members.find((x) => x.id === d.me.id);
+    if (m) m.name = n;
+    d.comments.forEach((c) => {
+      if (c.authorId === d.me.id) c.name = n;
+    });
+  });
+}
+
+export function becomeGuest() {
+  update((d) => {
+    d.room.members = d.room.members.filter((m) => m.id !== d.me.id);
+    d.me = { id: `g_${uid()}${uid()}`, name: randomNick(), joined: false };
+    // 민수가 방금 깨운 상태로 보여 준다
+    if (d.round.status === 'idle') wake(d, { prompt: '뭐해? 지금 책상 찍어', topic: '' });
+    if (d.round.status === 'announced') {
+      d.round.status = 'open';
+      d.round.announceAt = Date.now() + 3 * HOUR;
+      d.round.winnerPostId = null;
+    }
+  });
+}
+
+export function createRoom({ name, myName, lock = true, ownerControl = true }) {
+  update((d) => {
+    d.me.name = (myName || '나').trim().slice(0, 8) || '나';
+    d.me.joined = true;
+    const now = Date.now();
+    d.demo = false;
+    d.room = {
+      id: `room_${uid()}`,
+      code: `${uid()}${uid()}`.slice(0, 10),
+      name: (name || '우리 방').trim().slice(0, 12) || '우리 방',
+      lock,
+      ownerControl,
+      ownerId: d.me.id,
+      recoveryCode: String(Math.floor(1000 + Math.random() * 9000)),
+      members: [{ id: d.me.id, name: d.me.name, avatar: d.me.avatar || '' }],
+    };
+    d.posts = [];
+    d.comments = [];
+    d.history = [];
+    d.round = {
+      id: `r_${uid()}`,
+      hostId: d.me.id,
+      prompt: '',
+      topic: '',
+      status: 'idle',
+      createdAt: now,
+      openedAt: null,
+      autoOpenAt: nextAt(20, now),
+      announceAt: null,
+      winnerPostId: null,
+    };
+  });
+}
+
+export const inviteLink = (d = data) =>
+  `${location.origin}${location.pathname}#/i/${d.room.code}`;
+export const shortLink = (d = data) => `${location.host}/#/i/${d.room.code}`;
+
+// ----- 프로필 사진, 방장 넘기기, 방장 복구 코드 -----
+export function setMyAvatar(img) {
+  update((d) => {
+    d.me.avatar = img || '';
+    const m = d.room.members.find((x) => x.id === d.me.id);
+    if (m) m.avatar = img || '';
+  });
+}
+
+// 방장만 다른 멤버에게 방장을 넘긴다.
+export function transferOwner(memberId) {
+  update((d) => {
+    if (d.room.ownerId !== d.me.id) return;
+    if (!d.room.members.some((m) => m.id === memberId)) return;
+    d.room.ownerId = memberId;
+  });
+}
+
+const MAX_FAILS = 5;
+const LOCK_MS = 60 * 1000;
+// 방장 복구 코드를 넣어 방장 자격을 되찾는다. 틀리면 5번 뒤 1분 막는다.
+// (시제품은 코드를 이 폰에 그대로 둔다. 서버 단계에서는 해시로만 저장하고 시도 제한도 서버가 센다.)
+export function recoverOwner(code, now = Date.now()) {
+  const d = data;
+  if ((d.me.lockUntil || 0) > now) return { ok: false, wait: Math.ceil((d.me.lockUntil - now) / 1000) };
+  const good = String(code || '').trim() === String(d.room.recoveryCode);
+  update((s) => {
+    if (good) {
+      s.room.ownerId = s.me.id;
+      s.me.fails = 0;
+    } else {
+      s.me.fails = (s.me.fails || 0) + 1;
+      if (s.me.fails >= MAX_FAILS) {
+        s.me.lockUntil = now + LOCK_MS;
+        s.me.fails = 0;
+      }
+    }
+  });
+  if (good) return { ok: true };
+  const locked = (data.me.lockUntil || 0) > now;
+  return locked ? { ok: false, wait: Math.ceil(LOCK_MS / 1000) } : { ok: false, left: MAX_FAILS - (data.me.fails || 0) };
+}
+
+// 방장이 내 설정에서 코드를 다시 볼 때마다 새 코드로 바꾼다. 옛 코드는 더는 안 된다.
+// (서버는 해시만 가지므로 옛 코드를 다시 보여 줄 수 없다. 시제품도 같은 동작으로 맞춘다.)
+export function renewRecoveryCode() {
+  let code = '';
+  update((d) => {
+    if (d.room.ownerId !== d.me.id) return;
+    do code = String(Math.floor(1000 + Math.random() * 9000));
+    while (code === d.room.recoveryCode);
+    d.room.recoveryCode = code;
+  });
+  return code;
+}

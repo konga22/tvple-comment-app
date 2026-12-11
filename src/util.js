@@ -1,0 +1,126 @@
+// 작은 도우미들. 화면 코드가 공통으로 쓴다.
+
+export const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+export const uid = () => Math.random().toString(36).slice(2, 10);
+export const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+export const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function vibrate(ms) {
+  try {
+    if (navigator.vibrate) navigator.vibrate(ms);
+  } catch {
+    /* 아이폰 사파리는 진동이 안 된다. 화면 동작만으로 손맛을 낸다 */
+  }
+}
+
+let toastTimer;
+export function toast(msg) {
+  const host = document.getElementById('phone');
+  let el = host.querySelector('.toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'toast';
+    el.setAttribute('role', 'status');
+    host.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add('is-on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('is-on'), 2400);
+}
+
+export function fmtDur(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  if (s >= 3600) {
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    return m ? `${h}시간 ${m}분` : `${h}시간`;
+  }
+  if (s >= 60) return `${Math.floor(s / 60)}분`;
+  return `${s}초`;
+}
+
+export function fmtClock(ts) {
+  const d = new Date(ts);
+  const h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2, '0');
+  return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${m}`;
+}
+
+export async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
+// 사진 하나를 5:8(1080×1728)로 가운데를 잘라 줄인다. 댓글 좌표 비율이 기기마다 어긋나지 않게 하려는 것.
+export function cropPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const W = 1080;
+      const H = 1728;
+      const ratio = 5 / 8;
+      let sw = img.naturalWidth;
+      let sh = img.naturalHeight;
+      if (sw / sh > ratio) sw = sh * ratio;
+      else sh = sw / ratio;
+      const sx = (img.naturalWidth - sw) / 2;
+      const sy = (img.naturalHeight - sh) / 2;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.72));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('사진을 열지 못했어요'));
+    };
+    img.src = url;
+  });
+}
+
+// 프로필 사진: 가운데 정사각으로 자르고 512px(1080px 이하)로 줄인다. 캔버스에 다시 그리므로 EXIF(위치 등)는 남지 않는다.
+export function cropSquare(file, size = 512) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(img.naturalWidth, img.naturalHeight);
+      const sx = (img.naturalWidth - s) / 2;
+      const sy = (img.naturalHeight - s) / 2;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      c.getContext('2d').drawImage(img, sx, sy, s, s, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('사진을 열지 못했어요'));
+    };
+    img.src = url;
+  });
+}

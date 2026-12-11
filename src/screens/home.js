@@ -1,0 +1,83 @@
+// 우리 방 홈. 엄지가 누를 곳은 하단 버튼 하나, 역할에 따라 글자만 바뀐다.
+import { get, subscribe, onTick, roundPosts, commentsOf, nameOf, iPosted, wakeEligibility, countdownText } from '../store.js';
+import { esc } from '../util.js';
+import { av } from '../avatar.js';
+import { ICON } from '../icons.js';
+import { pickPhoto } from '../composer.js';
+import { go } from '../router.js';
+
+export function home(root) {
+  const draw = () => {
+    const d = get();
+    const r = d.round;
+    const posts = roundPosts(d);
+    const host = r.anyoneWake ? '아무나' : nameOf(r.hostId, d);
+    const elig = wakeEligibility(d);
+    const open = r.status === 'open';
+    const posted = iPosted(d);
+
+    let promptHtml;
+    if (r.status === 'idle') promptHtml = `<p class="home__prompt is-empty">아직 방이 안 깨었어요</p>`;
+    else promptHtml = `<p class="home__prompt">"${esc(r.prompt)}"</p>`;
+
+    let action;
+    if (r.status === 'announced') action = `<button class="btn" data-act="result">1등 발표 보기</button>`;
+    else if (elig === 'host') action = `<button class="btn" data-act="wake">방 깨우기</button>`;
+    else if (elig === 'wait') action = `<button class="btn" disabled>${esc(host)}가 깨우길 기다려요</button>`;
+    else if (!posted) {
+      action =
+        (d.room.lock ? `<div class="home__hint">오늘 첫 댓글은 공짜예요. 내 사진을 올리면 마음껏 달 수 있어요</div>` : '') +
+        `<button class="btn" data-act="shoot">지금 1컷 찍기</button>`;
+    } else {
+      action = `<div class="home__hint">친구 사진을 눌러 댓글을 달아 보세요</div>`;
+    }
+
+    const tiles = posts
+      .map((p) => {
+        const n = commentsOf(p.id, d).length;
+        const crown = r.winnerPostId === p.id ? ICON.crown : '';
+        const mine = p.authorId === d.me.id;
+        return `<button class="tile" data-id="${p.id}" aria-label="${esc(nameOf(p.authorId, d))}의 사진, 댓글 ${n}개">
+          <img src="${p.img}" alt="" loading="lazy" decoding="async" />${crown}
+          <span class="tile__meta"><span>${av(p.authorId, nameOf(p.authorId, d), 20, d)}${mine ? '내 사진' : esc(nameOf(p.authorId, d))}</span><span>댓글 ${n}</span></span>
+        </button>`;
+      })
+      .join('');
+
+    root.innerHTML = `
+      <section class="screen home">
+        <header class="home__head">
+          <div class="home__row">
+            <span class="home__title">${esc(d.room.name)} · 오늘 호스트 ${esc(host)}</span>
+          </div>
+          <div class="home__links"><button class="link" data-go="past">지난 1등</button><button class="link" data-go="settings">방 설정</button><button class="link" data-go="me">내 설정</button></div>
+          ${promptHtml}
+          <div class="home__count" data-count>${esc(countdownText(d))}</div>
+        </header>
+        <div class="scroll">
+          ${posts.length ? `<div class="grid">${tiles}</div>` : `<p class="empty">${open ? '아직 올라온 사진이 없어요. 첫 컷의 주인공이 되어 보세요.' : '방이 깨면 사진이 여기에 모여요.'}</p>`}
+        </div>
+        <footer class="dock">${action}</footer>
+      </section>`;
+
+    root.querySelectorAll('.tile').forEach((t) => t.addEventListener('click', () => go(`#/photo/${t.dataset.id}`)));
+    root.querySelector('[data-go=settings]').addEventListener('click', () => go('#/settings'));
+    root.querySelector('[data-go=me]').addEventListener('click', () => go('#/me'));
+    root.querySelector('[data-go=past]').addEventListener('click', () => go('#/past'));
+    const on = (sel, fn) => root.querySelector(sel)?.addEventListener('click', fn);
+    on('[data-act=wake]', () => go('#/wake'));
+    on('[data-act=result]', () => go('#/result'));
+    on('[data-act=shoot]', () => pickPhoto());
+  };
+
+  draw();
+  const off1 = subscribe(draw);
+  const off2 = onTick(() => {
+    const el = root.querySelector('[data-count]');
+    if (el) el.textContent = countdownText(get());
+  });
+  return () => {
+    off1();
+    off2();
+  };
+}

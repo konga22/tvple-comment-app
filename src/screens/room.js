@@ -1,0 +1,151 @@
+// 방 만들기와 방 설정(방장만 바꿈, 다른 멤버는 읽기 전용). 개인 설정은 me.js. 호스트(그날 1등)와 방장(방을 만든 사람)은 다른 역할이다.
+import { get, update, isRoomOwner, createRoom, nameOf, transferOwner, recoverOwner } from '../store.js';
+import { esc, toast } from '../util.js';
+import { av } from '../avatar.js';
+import { openConfirm } from '../composer.js';
+import { ICON } from '../icons.js';
+import { go } from '../router.js';
+
+function fieldsHtml(lock, ownerControl, ro = false) {
+  const dis = ro ? 'disabled' : '';
+  return `
+    <div class="form__group">
+      <h2>오늘 1컷 올려야 댓글</h2>
+      <div class="lockrow">
+        <div>
+          <b>${lock ? '켜짐' : '꺼짐'}</b>
+          <span>오늘 첫 댓글 1개는 누구나 공짜예요. 2개째부터는 내 사진을 올려야 달 수 있어요. 다 같이 올려야 방이 살아나요.<br />매일 찍기 귀찮아지면 꺼도 돼요.</span>
+        </div>
+        <button class="sw" role="switch" aria-checked="${lock}" data-lock aria-label="오늘 1컷 올려야 댓글" ${dis}></button>
+      </div>
+    </div>
+    <div class="form__group">
+      <h2>사진 주인 권한</h2>
+      <div class="lockrow">
+        <div>
+          <b>${ownerControl ? '켜짐' : '꺼짐'}</b>
+          <span>사진 주인이 자기 사진 댓글을 지우고 끌 수 있게 하기. 켜면 주인이 자기 사진의 댓글을 길게 눌러 지우거나 그 사진의 댓글 받기를 끌 수 있어요. 놀림이 지나칠 때 쓰는 안전장치예요.</span>
+        </div>
+        <button class="sw" role="switch" aria-checked="${ownerControl}" data-owner aria-label="사진 주인이 자기 사진 댓글을 지우고 끌 수 있게 하기" ${dis}></button>
+      </div>
+    </div>
+    ${ro ? '<p class="small" style="margin:0">방 설정은 방장만 바꿀 수 있어요. 내 이름·알림은 내 설정에서 바꿔요.</p>' : ''}`;
+}
+
+export function newRoom(root) {
+  const d = get();
+  root.innerHTML = `
+    <section class="screen">
+      <div class="topbar"><button class="iconbtn" data-back aria-label="뒤로">${ICON.back}</button></div>
+      <div class="scroll">
+        <div class="form">
+          <h1 class="h1">방 만들기</h1>
+          <div class="form__group">
+            <h2>방 이름</h2>
+            <input class="field" data-name maxlength="12" placeholder="우리 방" />
+            <input class="field" data-my maxlength="8" placeholder="내 이름" value="${esc(d.me.name === '나' ? '' : d.me.name)}" />
+          </div>
+          <p class="small" style="margin:0">방을 만들면 내가 방장이에요. 방 규칙(댓글 잠금 등)은 만든 뒤 방 설정에서 바꿔요. 매일 밤 10시에 1등이 나오고, 1등이 다음 날 호스트가 돼요.</p>
+        </div>
+      </div>
+      <footer class="dock"><button class="btn" data-create>방 만들기</button></footer>
+    </section>`;
+  root.querySelector('[data-back]').addEventListener('click', () => (history.length > 1 ? history.back() : go('#/')));
+  root.querySelector('[data-create]').addEventListener('click', () => {
+    createRoom({ name: root.querySelector('[data-name]').value, myName: root.querySelector('[data-my]').value });
+    go('#/owner-code');
+  });
+}
+
+// 방을 만든 직후 방장 복구 코드를 한 번 보여 준다(내 설정에서 다시 볼 수 있다).
+export function ownerCode(root) {
+  const d = get();
+  root.innerHTML = `
+    <section class="screen">
+      <div class="scroll">
+        <div class="form" style="padding-top:var(--s7)">
+          <h1 class="h1">방장 복구 코드</h1>
+          <p class="small" style="margin:0">폰을 바꾸거나 브라우저를 지우면 방장 자격을 잃을 수 있어요. 그때 이 4자리 코드를 넣으면 방장을 되찾아요. 적어 두세요. 내 설정에서 다시 볼 수 있어요.</p>
+          <div class="bigcode" aria-label="방장 복구 코드">${esc(d.room.recoveryCode)}</div>
+        </div>
+      </div>
+      <footer class="dock"><button class="btn" data-ok>적어 뒀어요</button></footer>
+    </section>`;
+  root.querySelector('[data-ok]').addEventListener('click', () => go('#/wake'));
+}
+
+export function settings(root) {
+  const draw = () => {
+    const s = get();
+    const ro = !isRoomOwner(s);
+    const owner = s.room.ownerId === s.me.id ? '나' : nameOf(s.room.ownerId, s);
+    const host = s.round.anyoneWake ? '아무나' : s.round.hostId === s.me.id ? '나' : nameOf(s.round.hostId, s);
+    root.innerHTML = `
+      <section class="screen">
+        <div class="topbar"><button class="iconbtn" data-back aria-label="방으로 돌아가기">${ICON.back}</button><span class="small">${esc(s.room.name)}</span><span style="width:44px"></span></div>
+        <div class="scroll">
+          <div class="form">
+            <h1 class="h1">방 설정</h1>
+            <p class="small" style="margin:0">방장 <b>${esc(owner)}</b>: 방을 만든 사람이에요. 방 설정을 바꿀 수 있는 사람은 방장뿐이에요.<br />오늘 호스트 <b>${esc(host)}</b>: 그날 1등이 맡고 매일 바뀌어요. 방을 깨우는 알림만 보낼 수 있어요.</p>
+            <div data-fields></div>
+            <div class="form__group" data-members></div>
+            <div class="form__group" data-recover></div>
+          </div>
+        </div>
+      </section>`;
+    const holder = root.querySelector('[data-fields]');
+    holder.innerHTML = fieldsHtml(s.room.lock, s.room.ownerControl !== false, ro);
+    holder.querySelector('[data-lock]').addEventListener('click', () => {
+      update((st) => (st.room.lock = !st.room.lock));
+      draw();
+    });
+    holder.querySelector('[data-owner]').addEventListener('click', () => {
+      update((st) => (st.room.ownerControl = st.room.ownerControl === false));
+      draw();
+    });
+    // 멤버 목록: 방장은 다른 멤버에게 방장을 넘길 수 있다.
+    const hostId = s.round.hostId;
+    root.querySelector('[data-members]').innerHTML = `<h2>멤버</h2>${s.room.members
+      .map((m) => {
+        const tag = [m.id === s.room.ownerId ? '방장' : '', m.id === hostId && !s.round.anyoneWake ? '오늘 호스트' : ''].filter(Boolean).join(' · ');
+        const canGive = !ro && m.id !== s.me.id;
+        return `<div class="mrow">${av(m.id, m.name, 36, s)}<span class="mrow__name">${esc(m.id === s.me.id ? '나' : m.name)}${tag ? `<small>${tag}</small>` : ''}</span>${canGive ? `<button class="link" data-give="${m.id}">방장 넘기기</button>` : ''}</div>`;
+      })
+      .join('')}`;
+    root.querySelectorAll('[data-give]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const id = b.dataset.give;
+        openConfirm({
+          host: root.querySelector('.screen'),
+          message: `${nameOf(id, s)}에게 방장을 넘길까요? 넘기면 나는 방 설정을 바꿀 수 없어요.`,
+          okText: '넘기기',
+          onOk: () => {
+            transferOwner(id);
+            toast(`${nameOf(id, get())}가 방장이에요`);
+            draw();
+          },
+        });
+      })
+    );
+    // 방장이 아닌 사람: 복구 코드로 방장 되찾기
+    const rec = root.querySelector('[data-recover]');
+    if (ro) {
+      rec.innerHTML = `<h2>방장 복구 코드</h2>
+        <p class="small" style="margin:0">방장이었는데 폰을 바꿨다면 4자리 코드를 넣어 방장을 되찾아요.</p>
+        <div class="coderow"><input class="field" data-code inputmode="numeric" maxlength="4" placeholder="4자리 코드" aria-label="방장 복구 코드" /><button class="btn" style="width:auto;padding:0 var(--s5)" data-recover-go>되찾기</button></div>
+        <p class="formerr" data-err role="status"></p>`;
+      rec.querySelector('[data-recover-go]').addEventListener('click', () => {
+        const res = recoverOwner(rec.querySelector('[data-code]').value);
+        if (res.ok) {
+          toast('방장을 되찾았어요');
+          draw();
+        } else
+          rec.querySelector('[data-err]').textContent = res.wait
+            ? `너무 많이 틀렸어요. ${res.wait}초 뒤에 다시 해 주세요`
+            : `코드가 달라요. ${res.left}번 더 틀리면 잠시 막혀요`;
+      });
+    } else rec.remove();
+    root.querySelector('[data-back]').addEventListener('click', () => go('#/'));
+  };
+  draw();
+}

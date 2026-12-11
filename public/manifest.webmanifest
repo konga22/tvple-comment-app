@@ -1,0 +1,9 @@
+{
+  "name": "티비플",
+  "short_name": "티비플",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#15161A",
+  "theme_color": "#15161A",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
