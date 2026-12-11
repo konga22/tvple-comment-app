@@ -1,5 +1,5 @@
 // 초대 링크를 연 친구의 첫 화면. 가입·설치·닉네임 입력 없이 사진 위를 눌러 바로 댓글을 단다.
-import { get, becomeGuest, renameMe, subscribe, roundPosts, nameOf, commentGate } from '../store.js';
+import { get, serverMode, joinByCode, becomeGuest, renameMe, subscribe, roundPosts, nameOf, commentGate } from '../store.js';
 import { esc, toast } from '../util.js';
 import { drawComments } from '../comments.js';
 import { openComposer, openLockSheet, closeSheets, pickPhoto } from '../composer.js';
@@ -9,9 +9,31 @@ import { go } from '../router.js';
 const inKakao = () => /KAKAOTALK/i.test(navigator.userAgent);
 
 export function invite(root, { code }) {
+  if (serverMode) {
+    // 서버 방식: 링크를 열면 가입 없이 바로 방에 들어가고(익명 로그인), 그 방의 사진을 읽는다.
+    let off = null;
+    let gone = false;
+    root.innerHTML = '<p class="empty">방에 들어가는 중…</p>';
+    joinByCode(code)
+      .then(() => {
+        if (gone) return;
+        root.innerHTML = '';
+        off = inviteView(root);
+      })
+      .catch(() => {
+        root.innerHTML = '<p class="empty">이 방을 찾지 못했어요. 링크를 다시 확인해 주세요.</p>';
+      });
+    return () => {
+      gone = true;
+      if (off) off();
+    };
+  }
   // 링크로 들어온 사람은 새 친구다. 이미 방 멤버인 이 폰이면 새 친구인 척 바꿔서 보여 준다.
   if (get().me.joined) becomeGuest();
-  void code;
+  return inviteView(root);
+}
+
+function inviteView(root) {
 
   const d0 = get();
   const hostName = nameOf(d0.round.hostId, d0);

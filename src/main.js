@@ -3,7 +3,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/screens.css';
 import { route, start, go } from './router.js';
-import { get, tick, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll } from './store.js';
+import { get, serverMode, hasRoom, initServer, tick, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll } from './store.js';
 import { home } from './screens/home.js';
 import { detail } from './screens/detail.js';
 import { newRoom, settings, ownerCode } from './screens/room.js';
@@ -26,8 +26,13 @@ route('/past', past);
 
 // 방을 열 때 한 번 시각을 계산한다 (서버 작업 없이)
 update(() => {});
-start(document.getElementById('app'));
 setInterval(tick, 1000);
+(async () => {
+  await initServer(); // 서버 방식이면 로그인하고 내 방을 읽는다
+  // 서버 방식인데 방이 없으면 방 만들기로 보낸다(초대 링크와 방 만들기는 그대로 연다)
+  if (serverMode && !hasRoom() && !/^#\/(new|i\/)/.test(location.hash)) location.hash = '#/new';
+  start(document.getElementById('app'));
+})();
 
 // PC에서는 390×844 틀이 창 높이에 맞게 줄어든다
 const fit = () => {

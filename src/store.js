@@ -2,6 +2,12 @@
 // 서버 작업(정해진 시각에 도는 일)은 두지 않는다. 방을 열 때와 1초마다 현재 시각으로 계산해서 상태를 바꾼다.
 import { seed, randomNick, fakePhoto } from './fake.js';
 import { uid } from './util.js';
+import * as sv from './backend/server.js';
+import { toast } from './util.js';
+const toastErr = (m) => toast(m);
+
+// 서버 방식: .env.local 에 Supabase 값이 있을 때만 켜진다. 없으면 아래 localStorage 시제품 그대로.
+export const serverMode = sv.enabled;
 
 const KEY = 'tvple-proto-v1';
 const HOUR = 3600 * 1000;
@@ -9,7 +15,7 @@ export const AUTO_OPEN_TEXT = '오늘 호스트 잠수! 아무나 첫 컷 던져
 
 let data = null;
 try {
-  data = JSON.parse(localStorage.getItem(KEY) || 'null');
+  data = serverMode ? null : JSON.parse(localStorage.getItem(KEY) || 'null');
 } catch {
   data = null;
 }
@@ -24,6 +30,7 @@ export const subscribe = (f) => {
 export let saveFailed = false;
 
 function persist() {
+  if (serverMode) return; // 서버가 기준이라 이 폰에는 저장하지 않는다
   try {
     localStorage.setItem(KEY, JSON.stringify(data));
     saveFailed = false;
@@ -54,7 +61,65 @@ export function tick() {
   } else tickSubs.forEach((f) => f(data));
 }
 
+// ----- 서버 방식 -----
+let pulling = false;
+export async function pull() {
+  if (!serverMode || pulling) return;
+  pulling = true;
+  try {
+    const s = await sv.load(data?.me?.name || randomNick());
+    if (s) {
+      data = s;
+      subs.forEach((f) => f(data));
+    }
+  } catch (e) {
+    console.warn('서버에서 읽지 못했어요', e);
+  } finally {
+    pulling = false;
+  }
+}
+export const hasRoom = () => !serverMode || !!sv.roomId();
+export async function initServer() {
+  if (!serverMode) return;
+  data = seed(); // 방이 없을 때 화면이 깨지지 않게 하는 빈 자리. 실제 화면은 방 만들기·초대로 간다.
+  await pull();
+  setInterval(pull, 3000);
+}
+async function act(fn) {
+  const r = await fn();
+  await pull();
+  return r;
+}
+export async function joinByCode(code) {
+  if (sv.roomId() && data.room?.code === code) return;
+  const rid = await sv.join(code, randomNick());
+  sv.setRoom(rid);
+  await pull();
+}
+// 한 곳에서 부르는 쓰기: 화면은 서버 방식인지 몰라도 된다.
+export async function doWake({ prompt, topic }) {
+  if (serverMode) return act(() => sv.wake(prompt, topic));
+  update((s) => wake(s, { prompt, topic }));
+}
+export async function setRoomSetting(key, value) {
+  if (serverMode) return act(() => sv.updateRoomSettings(null, key === 'lock' ? value : null, key === 'ownerControl' ? value : null));
+  update((d) => (d.room[key] = value));
+}
+export async function setPostFlag(id, key, value) {
+  if (serverMode) return act(() => sv.updatePost(id, key === 'saveOpen' ? value : null, key === 'commentsOn' ? value : null));
+  update((s) => (s.posts.find((p) => p.id === id)[key] = value));
+}
+export async function deleteComment(id) {
+  if (serverMode) return act(() => sv.deleteComment(id));
+  update((st) => (st.comments = st.comments.filter((c) => c.id !== id)));
+}
+export async function setNotify(on) {
+  if (serverMode) return act(() => sv.updateMe(null, on));
+  update((st) => (st.me.notify = on));
+}
+
 export function resetAll() {
+  if (serverMode) return;
   data = seed();
   persist();
   subs.forEach((f) => f(data));
@@ -69,6 +134,7 @@ export function nextAt(hour, from) {
 }
 
 export function normalize(d, now = Date.now()) {
+  if (serverMode) return; // 시각 규칙은 서버(tvple_advance)가 계산한다
   const r = d.round;
   if (r.status === 'idle' && now >= r.autoOpenAt) {
     r.status = 'open';
@@ -195,6 +261,7 @@ export function announceNow() {
 }
 
 export function startNextRound() {
+  if (serverMode) return act(() => sv.nextRound());
   update((d) => {
     const r = d.round;
     const hostId = r.nextHostId || null;
@@ -225,6 +292,7 @@ export function makeHostSleep() {
 }
 
 export function addPost(img) {
+  if (serverMode) return act(() => sv.addPost(img));
   update((d) => {
     d.posts.push({
       id: `p_${uid()}`,
@@ -252,6 +320,16 @@ export function addFakePost() {
 export function addComment(postId, { x, y, text, style, name }) {
   const gate = commentGate(data, data.posts.find((p) => p.id === postId));
   if (!gate.ok) return null;
+  if (serverMode) {
+    // 먼저 화면에 보이고(손맛), 서버가 거절하면 지운다. 성공하면 서버 값으로 바뀐다.
+    const tmp = { id: `tmp_${uid()}`, postId, authorId: data.me.id, name: (name || data.me.name).trim().slice(0, 8) || data.me.name, x, y, text: text.trim().slice(0, 20), style, ts: Date.now(), taste: !!gate.taste };
+    data.comments.push(tmp);
+    subs.forEach((f) => f(data));
+    sv.addComment(postId, x, y, tmp.text, style)
+      .catch((e) => toastErr(e.message === 'lock' ? '내 컷을 올려야 더 달 수 있어요' : '댓글을 달지 못했어요'))
+      .finally(() => pull());
+    return tmp;
+  }
   const c = {
     id: `c_${uid()}`,
     postId,
@@ -270,6 +348,7 @@ export function addComment(postId, { x, y, text, style, name }) {
 
 // 이름을 바꾸면 방금 단 맛보기 댓글의 작성자 이름도 같이 바뀐다
 export function renameMe(name) {
+  if (serverMode) return act(() => sv.updateMe((name || '').trim().slice(0, 8) || data.me.name, null));
   update((d) => {
     const n = (name || '').trim().slice(0, 8) || d.me.name;
     d.me.name = n;
@@ -296,6 +375,13 @@ export function becomeGuest() {
 }
 
 export function createRoom({ name, myName, lock = true, ownerControl = true }) {
+  if (serverMode)
+    return (async () => {
+      const r = await sv.createRoom(name, (myName || '나').trim().slice(0, 8) || '나');
+      sv.setRoom(r.room_id, r.recovery_code);
+      if (!lock || !ownerControl) await sv.updateRoomSettings(r.room_id, lock, ownerControl);
+      await pull();
+    })();
   update((d) => {
     d.me.name = (myName || '나').trim().slice(0, 8) || '나';
     d.me.joined = true;
@@ -344,6 +430,7 @@ export function setMyAvatar(img) {
 
 // 방장만 다른 멤버에게 방장을 넘긴다.
 export function transferOwner(memberId) {
+  if (serverMode) return act(() => sv.transferOwner(memberId));
   update((d) => {
     if (d.room.ownerId !== d.me.id) return;
     if (!d.room.members.some((m) => m.id === memberId)) return;
@@ -356,6 +443,7 @@ const LOCK_MS = 60 * 1000;
 // 방장 복구 코드를 넣어 방장 자격을 되찾는다. 틀리면 5번 뒤 1분 막는다.
 // (시제품은 코드를 이 폰에 그대로 둔다. 서버 단계에서는 해시로만 저장하고 시도 제한도 서버가 센다.)
 export function recoverOwner(code, now = Date.now()) {
+  if (serverMode) return act(() => sv.recoverOwner(code));
   const d = data;
   if ((d.me.lockUntil || 0) > now) return { ok: false, wait: Math.ceil((d.me.lockUntil - now) / 1000) };
   const good = String(code || '').trim() === String(d.room.recoveryCode);
@@ -379,6 +467,7 @@ export function recoverOwner(code, now = Date.now()) {
 // 방장이 내 설정에서 코드를 다시 볼 때마다 새 코드로 바꾼다. 옛 코드는 더는 안 된다.
 // (서버는 해시만 가지므로 옛 코드를 다시 보여 줄 수 없다. 시제품도 같은 동작으로 맞춘다.)
 export function renewRecoveryCode() {
+  if (serverMode) return act(() => sv.renewRecovery());
   let code = '';
   update((d) => {
     if (d.room.ownerId !== d.me.id) return;

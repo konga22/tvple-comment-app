@@ -1,5 +1,5 @@
 // 방 만들기와 방 설정(방장만 바꿈, 다른 멤버는 읽기 전용). 개인 설정은 me.js. 호스트(그날 1등)와 방장(방을 만든 사람)은 다른 역할이다.
-import { get, update, isRoomOwner, createRoom, nameOf, transferOwner, recoverOwner } from '../store.js';
+import { get, setRoomSetting, isRoomOwner, createRoom, nameOf, transferOwner, recoverOwner } from '../store.js';
 import { esc, toast } from '../util.js';
 import { av } from '../avatar.js';
 import { openConfirm } from '../composer.js';
@@ -51,8 +51,12 @@ export function newRoom(root) {
       <footer class="dock"><button class="btn" data-create>방 만들기</button></footer>
     </section>`;
   root.querySelector('[data-back]').addEventListener('click', () => (history.length > 1 ? history.back() : go('#/')));
-  root.querySelector('[data-create]').addEventListener('click', () => {
-    createRoom({ name: root.querySelector('[data-name]').value, myName: root.querySelector('[data-my]').value });
+  root.querySelector('[data-create]').addEventListener('click', async () => {
+    try {
+      await createRoom({ name: root.querySelector('[data-name]').value, myName: root.querySelector('[data-my]').value });
+    } catch (e) {
+      return toast('방을 만들지 못했어요. 다시 해 볼까요?');
+    }
     go('#/owner-code');
   });
 }
@@ -95,12 +99,12 @@ export function settings(root) {
       </section>`;
     const holder = root.querySelector('[data-fields]');
     holder.innerHTML = fieldsHtml(s.room.lock, s.room.ownerControl !== false, ro);
-    holder.querySelector('[data-lock]').addEventListener('click', () => {
-      update((st) => (st.room.lock = !st.room.lock));
+    holder.querySelector('[data-lock]').addEventListener('click', async () => {
+      await setRoomSetting('lock', !get().room.lock).catch(() => toast('바꾸지 못했어요'));
       draw();
     });
-    holder.querySelector('[data-owner]').addEventListener('click', () => {
-      update((st) => (st.room.ownerControl = st.room.ownerControl === false));
+    holder.querySelector('[data-owner]').addEventListener('click', async () => {
+      await setRoomSetting('ownerControl', get().room.ownerControl === false).catch(() => toast('바꾸지 못했어요'));
       draw();
     });
     // 멤버 목록: 방장은 다른 멤버에게 방장을 넘길 수 있다.
@@ -119,8 +123,8 @@ export function settings(root) {
           host: root.querySelector('.screen'),
           message: `${nameOf(id, s)}에게 방장을 넘길까요? 넘기면 나는 방 설정을 바꿀 수 없어요.`,
           okText: '넘기기',
-          onOk: () => {
-            transferOwner(id);
+          onOk: async () => {
+            await transferOwner(id).catch(() => toast('넘기지 못했어요'));
             toast(`${nameOf(id, get())}가 방장이에요`);
             draw();
           },
@@ -134,8 +138,8 @@ export function settings(root) {
         <p class="small" style="margin:0">방장이었는데 폰을 바꿨다면 4자리 코드를 넣어 방장을 되찾아요.</p>
         <div class="coderow"><input class="field" data-code inputmode="numeric" maxlength="4" placeholder="4자리 코드" aria-label="방장 복구 코드" /><button class="btn" style="width:auto;padding:0 var(--s5)" data-recover-go>되찾기</button></div>
         <p class="formerr" data-err role="status"></p>`;
-      rec.querySelector('[data-recover-go]').addEventListener('click', () => {
-        const res = recoverOwner(rec.querySelector('[data-code]').value);
+      rec.querySelector('[data-recover-go]').addEventListener('click', async () => {
+        const res = await recoverOwner(rec.querySelector('[data-code]').value).catch(() => ({ ok: false, left: '?' }));
         if (res.ok) {
           toast('방장을 되찾았어요');
           draw();

@@ -1,5 +1,5 @@
 // 사진 상세: 사진 74%, 말풍선 최대 15개, 눌러서 달기, 길게 눌러 원본, 옆으로 밀어 다음 친구 사진.
-import { get, update, subscribe, nameOf, commentGate, ownerControlOn } from '../store.js';
+import { get, setPostFlag, deleteComment, subscribe, nameOf, commentGate, ownerControlOn } from '../store.js';
 import { esc, toast, fmtClock } from '../util.js';
 import { ICON } from '../icons.js';
 import { drawComments, hitComment, LEVELS } from '../comments.js';
@@ -93,13 +93,11 @@ export function detail(root, { id }) {
     bottom.querySelectorAll('[data-sw]').forEach((b) =>
       b.addEventListener('click', () => {
         const key = b.dataset.sw;
-        update((s) => {
-          const q = s.posts.find((x) => x.id === id);
-          q[key] = !q[key];
-        });
+        setPostFlag(id, key, !cur()[key]).then(() => {
         const q = cur();
         if (key === 'saveOpen') toast(q.saveOpen ? '친구들도 이 사진의 짤을 저장할 수 있어요' : '이제 나만 짤을 저장할 수 있어요');
         else toast(q.commentsOn ? '댓글을 다시 받아요' : '댓글 받기를 껐어요');
+        }).catch(() => toast('바꾸지 못했어요'));
       })
     );
   };
@@ -158,8 +156,7 @@ export function detail(root, { id }) {
             message: '이 댓글을 내 사진에서 지울까요?',
             okText: '내 사진에서 지우기',
             onOk: () => {
-              update((st) => (st.comments = st.comments.filter((c) => c.id !== hit)));
-              toast('지웠어요');
+              deleteComment(hit).then(() => toast('지웠어요')).catch(() => toast('지우지 못했어요'));
             },
           });
         } else {

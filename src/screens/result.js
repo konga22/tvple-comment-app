@@ -1,5 +1,5 @@
 // 1등 발표: 왕관, 주인이 저장 열기, 내일 호스트.
-import { get, update, subscribe, winnerPost, soloPost, nameOf, startNextRound } from '../store.js';
+import { get, setPostFlag, subscribe, winnerPost, soloPost, nameOf, startNextRound } from '../store.js';
 import { esc, toast } from '../util.js';
 import { av } from '../avatar.js';
 import { ICON } from '../icons.js';
@@ -85,7 +85,7 @@ export function result(root) {
       go('#/');
     });
     sec.querySelector('[data-open]')?.addEventListener('click', () => {
-      update((s) => (s.posts.find((p) => p.id === w.id).saveOpen = true));
+      setPostFlag(w.id, 'saveOpen', true).catch(() => toast('저장을 열지 못했어요'));
       toast('방 전원에게 알렸어요: 오늘 1등 짤 저장을 열었어요');
     });
     sec.querySelector('[data-save]')?.addEventListener('click', () => openCardView(document.getElementById('phone'), get().posts.find((p) => p.id === w.id)));

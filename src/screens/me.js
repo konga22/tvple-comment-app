@@ -1,6 +1,6 @@
 // 내 설정: 나에게만 적용되는 것(이름, 알림). 방 전체 규칙은 방 설정(방장만)에 있다.
 // 아래 시연 도구는 발표·시험용이라 실제 서비스에는 들어가지 않는다.
-import { get, update, renameMe, setMyAvatar, renewRecoveryCode, isRoomOwner, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll } from '../store.js';
+import { get, setNotify, serverMode, renameMe, setMyAvatar, renewRecoveryCode, isRoomOwner, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll } from '../store.js';
 import { esc, toast, cropSquare } from '../util.js';
 import { av } from '../avatar.js';
 import { ICON } from '../icons.js';
@@ -69,8 +69,8 @@ export function mySettings(root) {
         </div>
       </section>`;
     root.querySelector('[data-back]').addEventListener('click', () => go('#/'));
-    root.querySelector('[data-save]').addEventListener('click', () => {
-      renameMe(root.querySelector('[data-name]').value);
+    root.querySelector('[data-save]').addEventListener('click', async () => {
+      await renameMe(root.querySelector('[data-name]').value);
       toast('이름을 바꿨어요');
       draw();
     });
@@ -95,14 +95,14 @@ export function mySettings(root) {
       setMyAvatar('');
       draw();
     });
-    root.querySelector('[data-codebtn]')?.addEventListener('click', (e) => {
+    root.querySelector('[data-codebtn]')?.addEventListener('click', async (e) => {
       const el = root.querySelector('[data-codeshow]');
       const hidden = el.textContent.includes('•');
-      el.textContent = hidden ? renewRecoveryCode() : '••••';
+      el.textContent = hidden ? await renewRecoveryCode() : '••••';
       e.currentTarget.textContent = hidden ? '가리기' : '보기';
     });
-    root.querySelector('[data-notify]').addEventListener('click', () => {
-      update((st) => (st.me.notify = st.me.notify === false));
+    root.querySelector('[data-notify]').addEventListener('click', async () => {
+      await setNotify(get().me.notify === false);
       draw();
     });
     const act = {
@@ -132,7 +132,12 @@ export function mySettings(root) {
         toast('처음 시험용 상태로 돌렸어요');
       },
     };
-    root.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => act[b.dataset.t]()));
+    root.querySelectorAll('[data-t]').forEach((b) =>
+      b.addEventListener('click', () => {
+        if (serverMode && b.dataset.t !== 'invite' && b.dataset.t !== 'new') return toast('서버 방에서는 시연 도구를 쓸 수 없어요');
+        act[b.dataset.t]();
+      })
+    );
   };
   draw();
 }

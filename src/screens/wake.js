@@ -1,6 +1,6 @@
 // 호스트 방 깨우기: 한 줄 + (고르지 않아도 되는) 1등 주제 + 링크 보내기. 보내고 나면 QR과 링크 복사.
 import qrcode from 'qrcode-generator';
-import { get, update, wake, inviteLink, shortLink, wakeEligibility } from '../store.js';
+import { get, doWake, inviteLink, shortLink, wakeEligibility } from '../store.js';
 import { esc, toast, copyText } from '../util.js';
 import { ICON } from '../icons.js';
 import { go } from '../router.js';
@@ -68,7 +68,11 @@ export function wakeScreen(root) {
     root.querySelector('[data-send]').addEventListener('click', async () => {
       const prompt = input.value;
       const t = custom ? tInput.value.trim() : topic;
-      update((s) => wake(s, { prompt, topic: t }));
+      try {
+        await doWake({ prompt, topic: t });
+      } catch (e) {
+        return toast(e.message === 'already open' ? '이미 방이 열려 있어요' : '방을 깨우지 못했어요');
+      }
       await sendLink(get());
       sentScreen();
     });

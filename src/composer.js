@@ -20,7 +20,7 @@ export function pickPhoto(after) {
     toast('사진 올리는 중…');
     try {
       const img = await cropPhoto(f);
-      addPost(img);
+      await addPost(img);
       toast(saveFailed ? '저장 공간이 가득 찼어요. 새로고침하면 사라져요' : '올렸어요');
       if (after) after();
     } catch (e) {
