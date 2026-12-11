@@ -1,5 +1,5 @@
 // 사진 상세: 사진 74%, 말풍선 최대 15개, 눌러서 달기, 길게 눌러 원본, 옆으로 밀어 다음 친구 사진.
-import { get, setPostFlag, deleteComment, subscribe, nameOf, commentGate, ownerControlOn } from '../store.js';
+import { get, setPullRate, setPostFlag, deleteComment, subscribe, nameOf, commentGate, ownerControlOn } from '../store.js';
 import { esc, toast, fmtClock } from '../util.js';
 import { ICON } from '../icons.js';
 import { drawComments, hitComment, LEVELS } from '../comments.js';
@@ -241,7 +241,9 @@ export function detail(root, { id }) {
   });
   const onResize = () => paintComments();
   window.addEventListener('resize', onResize);
+  setPullRate(1500);
   return () => {
+    setPullRate(3000);
     off();
     window.removeEventListener('resize', onResize);
     closeSheets(sec);

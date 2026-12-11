@@ -71,14 +71,14 @@ export async function copyText(text) {
   }
 }
 
-// 사진 하나를 5:8(1080×1728)로 가운데를 잘라 줄인다. 댓글 좌표 비율이 기기마다 어긋나지 않게 하려는 것.
+// 사진 하나를 5:8(800×1280)로 가운데를 잘라 줄인다. 댓글 좌표 비율이 기기마다 어긋나지 않게 하려는 것.
 export function cropPhoto(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const W = 1080;
-      const H = 1728;
+      const W = 800; // 긴 변 1280px(5:8). 폰 사진 3~8MB를 올리기 전에 줄인다
+      const H = 1280;
       const ratio = 5 / 8;
       let sw = img.naturalWidth;
       let sh = img.naturalHeight;
@@ -91,11 +91,12 @@ export function cropPhoto(file) {
       c.height = H;
       c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
       URL.revokeObjectURL(url);
-      resolve(c.toDataURL('image/jpeg', 0.72));
+      resolve(c.toDataURL('image/jpeg', 0.8));
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('사진을 열지 못했어요'));
+      const heic = /hei[cf]/i.test(file.type || '') || /\.hei[cf]$/i.test(file.name || '');
+      reject(new Error(heic ? '이 사진 형식(HEIC)은 열 수 없어요. 카메라 설정을 "호환성 우선"으로 하거나 다른 사진을 골라 주세요' : '사진을 열지 못했어요. 다른 사진을 골라 주세요'));
     };
     img.src = url;
   });

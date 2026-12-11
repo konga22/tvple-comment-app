@@ -206,7 +206,17 @@ export async function openCardView(host, post) {
     const copied = await copyText(link);
     if (copied) toast('인스타 링크 스티커용 주소를 복사했어요');
 
+    // 카톡·인스타 같은 인앱 브라우저는 다운로드·공유가 막히는 일이 많다. 그때는 완성 이미지를 크게 띄우고 길게 눌러 저장하게 한다.
+    const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+    const showFull = () => {
+      const f = document.createElement('div');
+      f.className = 'savefull';
+      f.innerHTML = `<p>이미지를 길게 눌러 저장하세요</p><img src="${url}" alt="9:16 공유 카드" /><button class="link" data-x>닫기</button>`;
+      view.appendChild(f);
+      $('[data-x]', f).addEventListener('click', () => f.remove());
+    };
     btn.addEventListener('click', async () => {
+      if (inApp) return showFull();
       const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
       const file = new File([blob], 'tvple-card.png', { type: 'image/png' });
       try {
@@ -224,6 +234,7 @@ export async function openCardView(host, post) {
       a.click();
       a.remove();
       toast('저장 창이 안 뜨면 이미지를 길게 눌러 주세요');
+      setTimeout(() => { if (!document.hidden) hint.textContent = '저장이 안 되면 이 이미지를 길게 눌러 저장하세요'; }, 1500);
     });
   } catch (e) {
     const l = $('[data-loading]', view);

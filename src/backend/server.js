@@ -152,6 +152,9 @@ export async function setAvatar(dataUrl) {
 }
 export const wake = (prompt, topic) => rpc('wake', { p_room: roomId(), p_prompt: prompt, p_topic: topic || '' });
 export const nextRound = () => rpc('next_round', { p_room: roomId() });
+// 시연용(?demo=1): 방장만 부를 수 있다(20261212120000 마이그레이션)
+export const demoAnnounce = () => rpc('demo_announce', { p_room: roomId() });
+export const demoReset = () => rpc('demo_reset', { p_room: roomId() });
 export const updateRoomSettings = (rid, lock, ownerControl) => rpc('update_room_settings', { p_room: rid || roomId(), p_lock: lock, p_owner_control: ownerControl });
 export const updatePost = (id, saveOpen, commentsOn) => rpc('update_post', { p_post: id, p_save_open: saveOpen, p_comments_on: commentsOn });
 export const addComment = (post, x, y, text, style) => rpc('add_comment', { p_post: post, p_x: x, p_y: y, p_text: text, p_style: style });

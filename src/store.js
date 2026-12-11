@@ -83,7 +83,25 @@ export async function initServer() {
   if (!serverMode) return;
   data = seed(); // 방이 없을 때 화면이 깨지지 않게 하는 빈 자리. 실제 화면은 방 만들기·초대로 간다.
   await pull();
-  setInterval(pull, 3000);
+  schedule();
+  // 화면이 다시 보이면(앱 전환·잠금 해제) 바로 한 번 읽는다
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) pull();
+  });
+}
+// 읽기 주기: 홈 3초, 사진 상세 1.5초(댓글이 빨리 보이게). 숨은 화면에서는 읽지 않는다.
+let pullMs = 3000;
+let timer = null;
+function schedule() {
+  clearInterval(timer);
+  timer = setInterval(() => {
+    if (!document.hidden) pull();
+  }, pullMs);
+}
+export function setPullRate(ms) {
+  if (!serverMode || ms === pullMs) return;
+  pullMs = ms;
+  schedule();
 }
 async function act(fn) {
   const r = await fn();
@@ -257,6 +275,22 @@ export function announceNow() {
   update((d) => {
     if (d.round.status === 'idle') wake(d, { prompt: '시연용으로 바로 깨웠어요' });
     if (d.round.status === 'open') announce(d);
+  });
+}
+
+// 시연용: 지금 1등 발표 / 오늘 라운드 초기화 (주소에 ?demo=1 일 때만 방 설정 맨 아래에 보인다)
+export const demoOn = new URLSearchParams(location.search).get('demo') === '1';
+export async function demoAnnounce() {
+  if (serverMode) return act(() => sv.demoAnnounce());
+  announceNow();
+}
+export async function demoReset() {
+  if (serverMode) return act(() => sv.demoReset());
+  update((d) => {
+    const ids = d.posts.filter((p) => p.roundId === d.round.id).map((p) => p.id);
+    d.posts = d.posts.filter((p) => !ids.includes(p.id));
+    d.comments = (d.comments || []).filter((c) => !ids.includes(c.postId));
+    Object.assign(d.round, { status: 'open', announcedAt: null, winnerPostId: null, nextHostId: null, streakSkip: false, soloPostId: null });
   });
 }
 
