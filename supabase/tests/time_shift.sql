@@ -36,7 +36,7 @@ begin
   r := public.tvple_next_round(rid);
   -- 한 트랜잭션 안이라 now()가 같아 라운드 생성 시각이 겹치므로, 새 라운드의 생성 시각만 1초씩 뒤로 민다(그 방 줄만)
   update public.tvple_rounds set created_at = (select max(created_at) from public.tvple_rounds where room_id = rid and id <> r.id) + interval '1 second' where id = r.id;
-  out := out || jsonb_build_object('s2_다음라운드', jsonb_build_object('status', r.status, 'host_is_prev_winner', r.host_id = win_author, 'any_wake', r.any_wake, 'expect', 'idle, host=이전 1등, any_wake=false'));
+  out := out || jsonb_build_object('s2_다음라운드', jsonb_build_object('status', r.status, 'host_is_prev_winner', r.host_id = win_author, 'any_wake', r.any_wake, 'expect', 'idle, host=이전 표지 주인, any_wake=false'));
   update public.tvple_rounds set auto_open_at = now() - interval '1 minute' where id = r.id and status = 'idle';
   r := public.tvple_advance(rid);
   out := out || jsonb_build_object('s2_자동오픈', jsonb_build_object('status', r.status, 'auto_opened', r.auto_opened, 'prompt', r.prompt, 'expect', 'open, auto_opened=true, 오늘 호스트 잠수 문구'));
@@ -52,7 +52,7 @@ begin
   update public.tvple_rounds set announce_at = now() - interval '1 minute' where id = r.id and status = 'open';
   r := public.tvple_advance(rid);
   select author_id into win_author from public.tvple_posts where id = r.winner_post_id;
-  out := out || jsonb_build_object('s3_2연속1등', jsonb_build_object('status', r.status, 'winner_is_A', win_author = a, 'streak_skip', r.streak_skip, 'next_host_is_B', r.next_host_id = b,
+  out := out || jsonb_build_object('s3_2연속표지', jsonb_build_object('status', r.status, 'winner_is_A', win_author = a, 'streak_skip', r.streak_skip, 'next_host_is_B', r.next_host_id = b,
     'expect', 'winner=A(두 번째 연속), streak_skip=true, next_host=B'));
 
   -- 4) 사진 1장뿐인 날 → 왕관 없음, 혼자 지킴, 내일은 아무나
