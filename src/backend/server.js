@@ -33,11 +33,11 @@ async function signed(paths) {
   return (p) => urlCache.get(p)?.url || '';
 }
 
-async function upload(path, dataUrl) {
+async function upload(path, dataUrl, upsert = false) {
   const blob = await (await fetch(dataUrl)).blob();
   const res = await fetch(`${URL_}/storage/v1/object/tvple-photos/${path}`, {
     method: 'POST',
-    headers: { apikey: KEY, Authorization: `Bearer ${token()}`, 'Content-Type': 'image/jpeg' },
+    headers: { apikey: KEY, Authorization: `Bearer ${token()}`, 'Content-Type': 'image/jpeg', ...(upsert ? { 'x-upsert': 'true' } : {}) },
     body: blob,
   });
   if (!res.ok && res.status !== 409 && res.status !== 400) throw new Error('사진을 올리지 못했어요');
@@ -74,14 +74,15 @@ export async function load(nick) {
     return null;
   }
   const cur = rounds[rounds.length - 1];
+  const avatarPaths = members.map((m) => m.avatar_path).filter(Boolean);
   const want = new Set(posts.filter((p) => p.round_id === cur.id || rounds.some((r) => r.winner_post_id === p.id)).map((p) => p.image_path));
-  const urlOf = await signed([...want]);
+  const urlOf = await signed([...want, ...avatarPaths]);
   const mine = members.find((m) => m.user_id === uid);
   return {
     v: 1,
     server: true,
     demo: false,
-    me: { id: uid, name: mine?.name || nick, joined: true, avatar: '', notify: mine?.notify !== false },
+    me: { id: uid, name: mine?.name || nick, joined: true, avatar: mine?.avatar_path ? urlOf(mine.avatar_path) : '', notify: mine?.notify !== false },
     room: {
       id: room.id,
       code: room.code,
@@ -90,7 +91,7 @@ export async function load(nick) {
       ownerControl: room.owner_control,
       ownerId: room.owner_id,
       recoveryCode: room.owner_id === uid ? localStorage.getItem(CODE_KEY + ':' + rid) || '' : '',
-      members: members.map((m) => ({ id: m.user_id, name: m.name, avatar: '' })),
+      members: members.map((m) => ({ id: m.user_id, name: m.name, avatar: m.avatar_path ? urlOf(m.avatar_path) : '' })),
     },
     round: {
       id: cur.id,
@@ -139,7 +140,16 @@ export async function load(nick) {
 
 export const createRoom = (name, myName) => rpc('create_room', { p_name: name, p_my_name: myName });
 export const join = (code, myName) => rpc('join', { p_code: code, p_my_name: myName });
-export const updateMe = (name, notify) => rpc('update_me', { p_room: roomId(), p_name: name, p_avatar_path: null, p_notify: notify });
+export const updateMe = (name, notify, avatarPath = null) => rpc('update_me', { p_room: roomId(), p_name: name, p_avatar_path: avatarPath, p_notify: notify });
+// 프로필 사진: 정사각 512px 사진을 avatar_<내 id>.jpg 로 덮어쓰고 경로를 저장한다(덮어쓰기 정책은 20261212110000 마이그레이션).
+export async function setAvatar(dataUrl) {
+  if (!dataUrl) return updateMe(null, null, '');
+  const uid = await signIn();
+  const path = `${roomId()}/avatar_${uid}.jpg`;
+  await upload(path, dataUrl, true);
+  urlCache.delete(path);
+  return updateMe(null, null, path);
+}
 export const wake = (prompt, topic) => rpc('wake', { p_room: roomId(), p_prompt: prompt, p_topic: topic || '' });
 export const nextRound = () => rpc('next_round', { p_room: roomId() });
 export const updateRoomSettings = (rid, lock, ownerControl) => rpc('update_room_settings', { p_room: rid || roomId(), p_lock: lock, p_owner_control: ownerControl });

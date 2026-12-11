@@ -82,7 +82,7 @@ export function mySettings(root) {
         const f = inp.files && inp.files[0];
         if (!f) return;
         try {
-          setMyAvatar(await cropSquare(f));
+          await setMyAvatar(await cropSquare(f));
           toast('프로필 사진을 바꿨어요');
           draw();
         } catch (e) {
@@ -91,8 +91,8 @@ export function mySettings(root) {
       };
       inp.click();
     });
-    root.querySelector('[data-avatar-del]')?.addEventListener('click', () => {
-      setMyAvatar('');
+    root.querySelector('[data-avatar-del]')?.addEventListener('click', async () => {
+      await setMyAvatar('');
       draw();
     });
     root.querySelector('[data-codebtn]')?.addEventListener('click', async (e) => {

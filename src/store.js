@@ -421,6 +421,7 @@ export const shortLink = (d = data) => `${location.host}/#/i/${d.room.code}`;
 
 // ----- 프로필 사진, 방장 넘기기, 방장 복구 코드 -----
 export function setMyAvatar(img) {
+  if (serverMode) return act(() => sv.setAvatar(img));
   update((d) => {
     d.me.avatar = img || '';
     const m = d.room.members.find((x) => x.id === d.me.id);
