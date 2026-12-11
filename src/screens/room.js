@@ -14,7 +14,7 @@ function fieldsHtml(lock, ownerControl, ro = false) {
       <div class="lockrow">
         <div>
           <b>${lock ? '켜짐' : '꺼짐'}</b>
-          <span>오늘 첫 댓글 1개는 누구나 공짜예요. 2개째부터는 내 사진을 올려야 달 수 있어요. 다 같이 올려야 방이 살아나요.<br />매일 찍기 귀찮아지면 꺼도 돼요.</span>
+          <span>첫 댓글 1개는 공짜, 2개째부터는 내 사진을 올려야 달 수 있어요.<br />귀찮아지면 꺼도 돼요.</span>
         </div>
         <button class="sw" role="switch" aria-checked="${lock}" data-lock aria-label="오늘 1컷 올려야 댓글" ${dis}></button>
       </div>
@@ -24,7 +24,7 @@ function fieldsHtml(lock, ownerControl, ro = false) {
       <div class="lockrow">
         <div>
           <b>${ownerControl ? '켜짐' : '꺼짐'}</b>
-          <span>사진 주인이 자기 사진 댓글을 지우고 끌 수 있게 하기. 켜면 주인이 자기 사진의 댓글을 길게 눌러 지우거나 그 사진의 댓글 받기를 끌 수 있어요. 놀림이 지나칠 때 쓰는 안전장치예요.</span>
+          <span>사진 주인이 자기 사진의 댓글을 지우거나 끌 수 있어요.<br />놀림이 지나칠 때 쓰는 안전장치예요.</span>
         </div>
         <button class="sw" role="switch" aria-checked="${ownerControl}" data-owner aria-label="사진 주인이 자기 사진 댓글을 지우고 끌 수 있게 하기" ${dis}></button>
       </div>
@@ -90,7 +90,7 @@ export function settings(root) {
         <div class="scroll">
           <div class="form">
             <h1 class="h1">방 설정</h1>
-            <p class="small" style="margin:0">방장 <b>${esc(owner)}</b>: 방을 만든 사람이에요. 방 설정을 바꿀 수 있는 사람은 방장뿐이에요.<br />오늘 호스트 <b>${esc(host)}</b>: 그날 1등이 맡고 매일 바뀌어요. 방을 깨우는 알림만 보낼 수 있어요.</p>
+            <p class="small" style="margin:0">방장 <b>${esc(owner)}</b>: 방 설정은 방장만 바꿔요.<br />오늘 호스트 <b>${esc(host)}</b>: 매일 바뀌고, 방을 깨우는 알림만 보내요.</p>
             <div data-fields></div>
             <div class="form__group" data-members></div>
             <div class="form__group" data-recover></div>
