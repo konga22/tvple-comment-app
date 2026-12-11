@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>티비플 기기 시험 (폰 여러 대 동시 접속)</title>
+<!--
+  개발 서버(npm run dev)가 켜진 상태에서 http://localhost:5173/tools/devices.html 로 연다. 빌드(dist)에는 들어가지 않는다.
+  폰마다 출처(origin)가 달라야 저장소가 갈려 서로 다른 익명 사용자가 된다: localhost / 127.0.0.1 / [::1].
+  앱 쪽은 주소에 ?harness=1 이 있을 때만(개발 서버에서만) src/harness.js 로 이 창과 메시지를 주고받는다.
+  한계: 화면 모양만 폰이고 브라우저 엔진은 이 맥의 같은 브라우저다. 실제 아이폰 사파리·카톡 인앱 동작(카메라, 길게 눌러 저장)은 시험하지 못한다.
+-->
+<style>
+  :root { --bg:#15161a; --raised:#1f2026; --tile:#2b2d35; --ink:#f4f4f2; --ink2:#9a9ca3; --accent:#ffca28; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: #0c0d10; color: var(--ink); font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: 13px; display: grid; grid-template-columns: 1fr 340px; }
+  button { font: inherit; color: inherit; background: var(--raised); border: 0; border-radius: 8px; padding: 8px 10px; cursor: pointer; text-align: left; }
+  button:hover { background: var(--tile); }
+  button.go { background: var(--accent); color: #15161a; font-weight: 800; }
+  button:disabled { opacity: .5; cursor: default; }
+  input { font: inherit; color: var(--ink); background: var(--raised); border: 0; border-radius: 8px; padding: 8px 10px; width: 100%; }
+  main { display: flex; gap: 28px; align-items: flex-start; justify-content: center; padding: 14px 16px; overflow: hidden; }
+  .dev { display: flex; flex-direction: column; gap: 6px; }
+  .dev__head { display: flex; gap: 10px; align-items: baseline; color: var(--ink2); white-space: nowrap; }
+  .dev__head b { color: var(--ink); font-size: 14px; }
+  code { color: var(--ink); }
+  .dev__box { position: relative; }
+  .body { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #1b1c21; box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 24px 60px rgba(0,0,0,.5); }
+  .screen { position: absolute; background: var(--bg); overflow: hidden; display: flex; flex-direction: column; }
+  .status { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; color: var(--ink); font-size: 15px; font-weight: 700; position: relative; }
+  .status span:last-child { font-weight: 500; color: var(--ink2); font-size: 12px; }
+  .island { position: absolute; left: 50%; top: 11px; width: 120px; height: 34px; margin-left: -60px; background: #000; border-radius: 17px; }
+  .punch { position: absolute; left: 50%; top: 10px; width: 16px; height: 16px; margin-left: -8px; background: #000; border-radius: 50%; }
+  iframe { flex: 1; width: 100%; border: 0; background: var(--bg); display: block; }
+  aside { background: #101114; padding: 14px; overflow: auto; display: flex; flex-direction: column; gap: 10px; border-left: 1px solid #1b1c21; }
+  aside h1 { font-size: 16px; margin: 0; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 140px; }
+  .note { color: var(--ink2); line-height: 1.5; margin: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid #1f2026; }
+  th { color: var(--ink2); font-weight: 600; }
+  #log { background: var(--raised); border-radius: 8px; padding: 8px; height: 170px; overflow: auto; font: 11px/1.45 ui-monospace, Menlo, monospace; color: var(--ink2); white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<main id="stage"></main>
+<aside>
+  <h1>기기 시험</h1>
+  <p class="note">두 폰은 출처가 달라(localhost / 127.0.0.1) 서로 다른 익명 사용자다. 왼쪽 아이폰 = 방장(시험 방을 만든 사용자, 이 브라우저의 localhost 저장소).</p>
+  <label class="note">시험 방 초대 코드<input id="code" value="549eaf65f4" /></label>
+  <div class="row">
+    <button id="setup">모두 입장·처음 화면</button>
+    <button id="addThird">세 번째 폰 추가</button>
+  </div>
+  <div class="row">
+    <button class="go" data-run="A">① 깨우기·사진 → 홈</button>
+    <button class="go" data-run="B">② 댓글 → 상세</button>
+    <button class="go" data-run="C">③ 표지 발표</button>
+    <button class="go" data-run="D">④ 저장 허락 → 저장 버튼</button>
+  </div>
+  <div class="row"><label class="note" style="flex:0 0 80px">반복 횟수<input id="reps" type="number" min="1" max="10" value="5" /></label><button class="go" id="all">①~④ 전부 실행</button></div>
+  <table id="res"><thead><tr><th>시험</th><th>받는 폰</th><th>횟수</th><th>최소</th><th>평균</th><th>최대</th></tr></thead><tbody></tbody></table>
+  <div id="log"></div>
+</aside>
+<script>
+const PORT = location.port || '80';
+const HOSTS = [
+  { id: 'ios', name: '아이폰', origin: `http://localhost:${PORT}`, w: 390, h: 844, bezel: 12, band: 47, radius: 56, kind: 'ios' },
+  { id: 'and', name: '안드로이드', origin: `http://127.0.0.1:${PORT}`, w: 412, h: 915, bezel: 8, band: 36, radius: 30, kind: 'and' },
+];
+const THIRD = { id: 'third', name: '세 번째 폰(청중)', origin: `http://[::1]:${PORT}`, w: 390, h: 844, bezel: 10, band: 36, radius: 40, kind: 'and' };
+const phones = {};
+const $ = (s) => document.querySelector(s);
+const log = (m) => { const el = $('#log'); el.textContent += `${new Date().toLocaleTimeString('ko-KR', { hour12: false })} ${m}\n`; el.scrollTop = el.scrollHeight; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ----- 폰 틀 만들기 -----
+function build(h) {
+  const wrap = document.createElement('div');
+  wrap.className = 'dev';
+  wrap.innerHTML = `<div class="dev__head"><b>${h.name}</b><span>사용자 <code data-uid>----</code></span><span data-rd>읽음 —</span></div><div class="dev__box"><div class="body"><div class="screen"><div class="status"><span>9:41</span><span>${h.origin.replace('http://', '')}</span>${h.kind === 'ios' ? '<i class="island"></i>' : '<i class="punch"></i>'}</div><iframe allow="clipboard-write"></iframe></div></div></div>`;
+  $('#stage').appendChild(wrap);
+  const body = wrap.querySelector('.body'), screen = wrap.querySelector('.screen'), status = wrap.querySelector('.status'), iframe = wrap.querySelector('iframe');
+  body.style.width = h.w + 2 * h.bezel + 'px'; body.style.height = h.h + 2 * h.bezel + 'px'; body.style.borderRadius = h.radius + h.bezel * 0.6 + 'px';
+  screen.style.left = screen.style.top = h.bezel + 'px'; screen.style.width = h.w + 'px'; screen.style.height = h.h + 'px'; screen.style.borderRadius = h.radius + 'px';
+  status.style.height = h.band + 'px';
+  iframe.style.height = h.h - h.band + 'px';
+  iframe.src = `${h.origin}/?harness=1&demo=1#/`;
+  phones[h.id] = { ...h, wrap, body, iframe, last: null, pulledAt: 0, reports: [], waiters: [] };
+  layout();
+}
+function layout() {
+  const list = Object.values(phones);
+  const W = $('#stage').clientWidth - 32, H = $('#stage').clientHeight - 50;
+  const outer = list.map((p) => [p.w + 2 * p.bezel, p.h + 2 * p.bezel]);
+  const totalW = outer.reduce((a, o) => a + o[0], 0) + 28 * (list.length - 1);
+  const s = Math.min(1, H / Math.max(...outer.map((o) => o[1])), W / totalW);
+  list.forEach((p, i) => { p.body.style.transform = `scale(${s})`; const box = p.body.parentElement; box.style.width = outer[i][0] * s + 'px'; box.style.height = outer[i][1] * s + 'px'; });
+}
+addEventListener('resize', layout);
+
+// ----- 폰에서 오는 메시지 -----
+const acks = new Map();
+addEventListener('message', (e) => {
+  const p = Object.values(phones).find((x) => x.iframe.contentWindow === e.source);
+  const m = e.data;
+  if (!p || e.origin !== p.origin || m?.source !== 'tvple-harness') return;
+  if (m.type === 'ack') { const f = acks.get(m.id); if (f) f(m); return; }
+  if (m.type === 'pulled') { p.pulledAt = m.at; p.wrap.querySelector('[data-uid]').textContent = (m.uid || '').slice(-4); return; }
+  if (m.type === 'report') {
+    p.last = m.s; p.lastAt = m.at; p.wrap.querySelector('[data-uid]').textContent = (m.s.uid || '').slice(-4);
+    p.waiters = p.waiters.filter((w) => { if (m.at >= w.after && w.pred(m.s)) { w.resolve(m.at); return false; } return true; });
+  }
+});
+setInterval(() => Object.values(phones).forEach((p) => { p.wrap.querySelector('[data-rd]').textContent = p.pulledAt ? `서버 읽음 ${((Date.now() - p.pulledAt) / 1000).toFixed(1)}초 전` : '읽음 —'; }), 250);
+
+let seq = 0;
+function cmd(id, name, args = {}, timeout = 60000) {
+  return new Promise((resolve, reject) => {
+    const n = ++seq; const t = setTimeout(() => { acks.delete(n); reject(new Error(`${id} ${name} 시간 초과`)); }, timeout);
+    acks.set(n, (m) => { clearTimeout(t); acks.delete(n); m.ok ? resolve(m) : reject(new Error(`${id} ${name}: ${m.err}`)); });
+    phones[id].iframe.contentWindow.postMessage({ source: 'tvple-parent', id: n, cmd: name, args }, phones[id].origin);
+  });
+}
+// after 시각 이후의 보고 중 조건이 처음 참인 때(그 폰 화면이 다시 그려진 시각)를 돌려준다. 시간 안에 안 되면 null.
+function waitFor(id, pred, after, timeout = 25000) {
+  return new Promise((resolve) => {
+    const w = { pred, after, resolve: (at) => { clearTimeout(t); resolve(at); } };
+    const t = setTimeout(() => { phones[id].waiters = phones[id].waiters.filter((x) => x !== w); resolve(null); }, timeout);
+    phones[id].waiters.push(w);
+  });
+}
+const S = (id) => phones[id].last;
+
+// ----- 기록 -----
+const results = {};
+function rec(test, who, ms) { const k = test + '|' + who; (results[k] ||= []).push(ms); draw(); }
+function draw() {
+  const tb = $('#res tbody'); tb.innerHTML = '';
+  Object.entries(results).forEach(([k, v]) => {
+    const [t, who] = k.split('|'); const ok = v.filter((x) => x != null); const f = (x) => (x / 1000).toFixed(2) + '초';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${t}</td><td>${who}</td><td>${ok.length}/${v.length}</td><td>${ok.length ? f(Math.min(...ok)) : '—'}</td><td>${ok.length ? f(ok.reduce((a, b) => a + b, 0) / ok.length) : '—'}</td><td>${ok.length ? f(Math.max(...ok)) : '—'}</td>`;
+    tb.appendChild(tr);
+  });
+}
+const others = (actor) => Object.keys(phones).filter((i) => i !== actor);
+const name = (i) => phones[i].name;
+async function measure(test, actor, t0, preds) {
+  const ats = await Promise.all(Object.entries(preds).map(([id, pred]) => waitFor(id, pred, t0)));
+  Object.keys(preds).forEach((id, i) => { const ms = ats[i] == null ? null : ats[i] - t0; rec(test, name(id), ms); log(`  ${test} → ${name(id)}: ${ms == null ? '반영 안 됨(시간 초과)' : (ms / 1000).toFixed(2) + '초'}`); });
+}
+
+// ----- 시험 -----
+const code = () => $('#code').value.trim();
+async function setup() {
+  for (const id of Object.keys(phones)) { await cmd(id, 'join', { code: code() }); await cmd(id, 'goto', { hash: '#/' }); }
+  log('모두 입장하고 홈으로 이동');
+}
+async function quiet() { await sleep(3500); }
+
+async function runA(reps) { // 방장이 방 깨우기, 사진 올리기 → 다른 폰 홈
+  log('① 깨우기·사진 → 홈');
+  for (let i = 1; i <= reps; i++) {
+    await cmd('ios', 'demoReset'); await cmd('ios', 'demoAnnounce'); await cmd('ios', 'nextRound');
+    for (const id of Object.keys(phones)) await cmd(id, 'goto', { hash: '#/' });
+    await quiet();
+    const prompt = `시험 ${i}-${Date.now() % 1000}`;
+    let a = await cmd('ios', 'wake', { prompt });
+    await measure('① 방 깨우기 → 홈 소환 멘트', 'ios', a.t0, Object.fromEntries(others('ios').map((o) => [o, (s) => s.status === 'open' && s.dom.homePrompt.includes(prompt)])));
+    const before = Object.fromEntries(others('ios').map((o) => [o, S(o).dom.tiles]));
+    a = await cmd('ios', 'addPost', { label: String(i) });
+    await measure('① 사진 올리기(5MB) → 홈 사진 칸', 'ios', a.t0, Object.fromEntries(others('ios').map((o) => [o, (s) => s.dom.tiles >= before[o] + 1])));
+  }
+}
+async function runB(reps) { // 안드로이드 댓글 → 아이폰(과 세 번째 폰) 사진 상세
+  log('② 댓글 → 사진 상세');
+  await cmd('ios', 'demoReset');
+  await cmd('ios', 'addPost', { label: 'B' });
+  await quiet();
+  const target = S('ios').myPostId;
+  const watchers = ['ios', ...(phones.third ? ['third'] : [])];
+  for (const id of watchers) await cmd(id, 'goto', { hash: `#/photo/${target}` });
+  await cmd('and', 'goto', { hash: '#/' });
+  await quiet();
+  for (let i = 1; i <= reps; i++) {
+    if (i === 2) { await cmd('and', 'addPost', { label: 'A' }); await quiet(); log('  (안드로이드가 자기 사진을 올려 댓글 잠금이 풀림)'); }
+    const before = Object.fromEntries(watchers.map((o) => [o, S(o).dom.bubbles]));
+    const a = await cmd('and', 'comment', { on: 'other', text: `댓글${i}` });
+    await measure(i === 1 ? '② 첫 댓글(맛보기) → 상세 말풍선' : '② 댓글 → 상세 말풍선', 'and', a.t0, Object.fromEntries(watchers.map((o) => [o, (s) => s.dom.bubbles >= before[o] + 1])));
+    await sleep(2400); // 같은 사람 댓글 사이 2초 간격 규칙
+  }
+}
+async function runC(reps) { // 표지 발표(데모) → 양쪽
+  log('③ 표지 발표');
+  for (let i = 1; i <= reps; i++) {
+    await cmd('ios', 'demoReset');
+    for (const id of Object.keys(phones)) await cmd(id, 'goto', { hash: '#/' });
+    await cmd('ios', 'addPost', { label: 'C' }); await cmd('and', 'addPost', { label: 'C' });
+    await quiet();
+    await cmd('and', 'comment', { on: 'other', text: '표지후보' });
+    await quiet(); await sleep(2200);
+    const a = await cmd('ios', 'demoAnnounce');
+    const preds = {}; Object.keys(phones).forEach((id) => (preds[id] = (s) => s.status === 'announced' && !!s.winner));
+    await measure('③ 표지 발표(시연 버튼) → 결과', 'ios', a.t0, preds);
+  }
+}
+async function runD(reps) { // 저장 허락 → 다른 폰 9:16 저장 버튼
+  log('④ 저장 허락');
+  if (S('ios').status !== 'announced') await runC(1);
+  const win = S('ios').winner;
+  const owner = S('ios').postIds.includes(win) && S('ios').myPostId === win ? 'ios' : 'and';
+  const viewers = Object.keys(phones).filter((i) => i !== owner);
+  for (const id of Object.keys(phones)) await cmd(id, 'goto', { hash: '#/result' });
+  await cmd(owner, 'setSaveOpen', { value: false }); await quiet();
+  for (let i = 1; i <= reps; i++) {
+    let a = await cmd(owner, 'setSaveOpen', { value: true });
+    await measure('④ 저장 허락 켬 → 저장 버튼 켜짐', owner, a.t0, Object.fromEntries(viewers.map((o) => [o, (s) => s.dom.saveBtn])));
+    a = await cmd(owner, 'setSaveOpen', { value: false });
+    await measure('④ 저장 허락 끔 → 저장 버튼 꺼짐', owner, a.t0, Object.fromEntries(viewers.map((o) => [o, (s) => !s.dom.saveBtn])));
+  }
+}
+const RUN = { A: runA, B: runB, C: runC, D: runD };
+let busy = false;
+async function guarded(fn) {
+  if (busy) return; busy = true; document.querySelectorAll('button').forEach((b) => (b.disabled = true));
+  try { await fn(); log('끝'); } catch (e) { log('오류: ' + e.message); } finally { busy = false; document.querySelectorAll('button').forEach((b) => (b.disabled = false)); }
+}
+document.querySelectorAll('[data-run]').forEach((b) => b.addEventListener('click', () => guarded(async () => { await setup(); await RUN[b.dataset.run](+$('#reps').value || 5); })));
+$('#all').addEventListener('click', () => guarded(async () => { await setup(); for (const k of ['A', 'B', 'C', 'D']) await RUN[k](+$('#reps').value || 5); }));
+$('#setup').addEventListener('click', () => guarded(setup));
+$('#addThird').addEventListener('click', () => { if (!phones.third) { build(THIRD); log('세 번째 폰 추가(' + THIRD.origin + '). 입장하려면 [모두 입장·처음 화면]을 누르세요'); } });
+HOSTS.forEach(build);
+window.__devices = { phones, cmd, waitFor, setup, RUN, results, guarded, build, THIRD };
+</script>
+</body>
+</html>

@@ -65,6 +65,9 @@ export function tick() {
 
 // ----- 서버 방식 -----
 let pulling = false;
+// 시험 도구(tools/devices.html, ?harness=1)가 '서버에서 읽은 시각'을 알 수 있게 하는 훅. 평소에는 비어 있다.
+export let onPulled = null;
+export const setOnPulled = (f) => (onPulled = f);
 export async function pull() {
   if (!serverMode || pulling) return;
   pulling = true;
@@ -73,10 +76,12 @@ export async function pull() {
     if (s) {
       // 서버에서 읽은 내용이 그대로면 화면을 다시 그리지 않는다(입력 중 포커스·글자·깜빡임 보호)
       const sig = JSON.stringify(s);
-      if (sig === lastSig) return;
-      lastSig = sig;
-      data = s;
-      subs.forEach((f) => f(data));
+      if (sig !== lastSig) {
+        lastSig = sig;
+        data = s;
+        subs.forEach((f) => f(data));
+      }
+      if (onPulled) onPulled();
     }
   } catch (e) {
     console.warn('서버에서 읽지 못했어요', e);

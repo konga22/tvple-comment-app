@@ -34,6 +34,9 @@ setInterval(tick, 1000);
   start(document.getElementById('app'));
 })();
 
+// 여러 폰 동시 접속 시험(tools/devices.html)에서만: 개발 서버 + 주소에 ?harness=1 일 때 부모 창과 메시지를 주고받는다. 배포 빌드에는 들어가지 않는다.
+if (import.meta.env.DEV && new URLSearchParams(location.search).get('harness') === '1') import('./harness.js');
+
 // PC에서는 390×844 틀이 창 높이에 맞게 줄어든다
 const fit = () => {
   const k = Math.min(1, (window.innerHeight - 24) / 844);
