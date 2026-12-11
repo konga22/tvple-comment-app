@@ -56,7 +56,7 @@ export function mySettings(root) {
               <h2>시연 도구</h2>
               <p class="small" style="margin:0">발표와 시험용입니다. 실제 서비스에는 들어가지 않아요.</p>
               <div class="list">
-                <button data-t="announce">지금 바로 1등 발표하기<small>밤 10시를 기다리지 않고 지금 발표해요</small></button>
+                <button data-t="announce">지금 바로 표지 발표하기<small>밤 10시를 기다리지 않고 지금 발표해요</small></button>
                 <button data-t="photo">내 시험용 사진 올리기<small>카메라 없이 가짜 사진 한 장을 내 사진으로 올려요</small></button>
                 <button data-t="next">다음 라운드 시작<small>발표가 끝난 뒤 다음 날 호스트로 넘어가요</small></button>
                 <button data-t="sleep">호스트가 잠수한 날 보기<small>저녁 8시가 지나 방이 저절로 열린 모습이에요</small></button>
@@ -116,7 +116,7 @@ export function mySettings(root) {
         go('#/');
       },
       next: () => {
-        if (get().round.status !== 'announced') return toast('먼저 1등을 발표해 주세요');
+        if (get().round.status !== 'announced') return toast('먼저 표지를 발표해 주세요');
         startNextRound();
         go('#/');
       },

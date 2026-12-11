@@ -62,7 +62,7 @@
 .invite__head .h1 { font-size: 20px; }
 .invite__prompt { font-size: 20px; font-weight: 800; line-height: 1.3; }
 
-/* ---- 1등 발표 ---- */
+/* ---- 표지 발표 ---- */
 .result__head { flex: none; padding: var(--s2) var(--s4) var(--s3); min-height: 64px; display: flex; flex-direction: column; gap: 2px; }
 
 /* ---- 9:16 카드 미리보기 ---- */
@@ -102,3 +102,9 @@
 .savefull p { margin: 0; text-align: center; font-weight: 700; }
 
 .home__topic { margin: var(--s1) 0 0; font-size: var(--fs-small); color: var(--ink2); font-weight: 600; }
+
+/* 표지 발표: 오늘 올라온 나머지 사진 한 줄 */
+.strip { flex: none; display: flex; gap: var(--s2); padding: var(--s2) var(--s4) 0; overflow-x: auto; scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
+.strip__it { flex: none; width: 36px; aspect-ratio: 5 / 8; border-radius: 4px; overflow: hidden; background: var(--raised); }
+.strip__it img { width: 100%; height: 100%; object-fit: cover; }

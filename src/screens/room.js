@@ -45,7 +45,7 @@ export function newRoom(root) {
             <input class="field" data-name maxlength="12" placeholder="우리 방" />
             <input class="field" data-my maxlength="8" placeholder="내 이름" value="${esc(d.me.name === '나' ? '' : d.me.name)}" />
           </div>
-          <p class="small" style="margin:0">방을 만들면 내가 방장이에요. 방 규칙(댓글 잠금 등)은 만든 뒤 방 설정에서 바꿔요. 매일 밤 10시에 1등이 나오고, 1등이 다음 날 호스트가 돼요.</p>
+          <p class="small" style="margin:0">방을 만들면 내가 방장이에요. 방 규칙(댓글 잠금 등)은 만든 뒤 방 설정에서 바꿔요. 매일 밤 10시에 오늘의 표지가 정해지고, 표지 주인이 다음 날 호스트가 돼요.</p>
         </div>
       </div>
       <footer class="dock"><button class="btn" data-create>방 만들기</button></footer>
@@ -94,7 +94,7 @@ export function settings(root) {
             <div data-fields></div>
             <div class="form__group" data-members></div>
             <div class="form__group" data-recover></div>
-            ${demoOn && !ro ? '<div class="form__group"><h2>시연용</h2><p class="small" style="margin:0">방장만 보여요. 이 방의 오늘 라운드만 바뀌어요.</p><button class="btn is-quiet" data-demo="announce">지금 1등 발표</button><button class="btn is-quiet" data-demo="reset">오늘 라운드 초기화</button></div>' : ''}
+            ${demoOn && !ro ? '<div class="form__group"><h2>시연용</h2><p class="small" style="margin:0">방장만 보여요. 이 방의 오늘 라운드만 바뀌어요.</p><button class="btn is-quiet" data-demo="announce">지금 표지 발표</button><button class="btn is-quiet" data-demo="reset">오늘 라운드 초기화</button></div>' : ''}
           </div>
         </div>
       </section>`;
@@ -137,7 +137,7 @@ export function settings(root) {
         b.disabled = true;
         try {
           await (b.dataset.demo === 'announce' ? demoAnnounce() : demoReset());
-          toast(b.dataset.demo === 'announce' ? '1등을 발표했어요' : '오늘 라운드를 처음으로 돌렸어요');
+          toast(b.dataset.demo === 'announce' ? '표지를 발표했어요' : '오늘 라운드를 처음으로 돌렸어요');
         } catch (e) {
           toast('시연 동작을 못 했어요');
         }

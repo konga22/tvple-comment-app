@@ -1,5 +1,5 @@
 // 우리 방 홈. 엄지가 누를 곳은 하단 버튼 하나, 역할에 따라 글자만 바뀐다.
-import { get, subscribe, onTick, roundPosts, commentsOf, nameOf, iPosted, wakeEligibility, countdownText } from '../store.js';
+import { get, subscribe, onTick, roundPosts, commenterCount, nameOf, iPosted, wakeEligibility, countdownText } from '../store.js';
 import { esc } from '../util.js';
 import { av } from '../avatar.js';
 import { ICON } from '../icons.js';
@@ -21,7 +21,7 @@ export function home(root) {
     else promptHtml = `<p class="home__prompt">"${esc(r.prompt)}"</p>${r.topic ? `<p class="home__topic">오늘의 주제 · ${esc(r.topic)}</p>` : ''}`;
 
     let action;
-    if (r.status === 'announced') action = `<button class="btn" data-act="result">1등 발표 보기</button>`;
+    if (r.status === 'announced') action = `<button class="btn" data-act="result">표지 발표 보기</button>`;
     else if (elig === 'host') action = `<button class="btn" data-act="wake">방 깨우기</button>`;
     else if (elig === 'wait') action = `<button class="btn" disabled>${esc(host)}가 깨우길 기다려요</button>`;
     else if (!posted) {
@@ -34,12 +34,12 @@ export function home(root) {
 
     const tiles = posts
       .map((p) => {
-        const n = commentsOf(p.id, d).length;
+        const n = commenterCount(p, d); // 기준과 같은 숫자: 댓글 단 사람 수(주인 본인 제외)
         const crown = r.winnerPostId === p.id ? ICON.crown : '';
         const mine = p.authorId === d.me.id;
-        return `<button class="tile" data-id="${p.id}" aria-label="${esc(nameOf(p.authorId, d))}의 사진, 댓글 ${n}개">
+        return `<button class="tile" data-id="${p.id}" aria-label="${esc(nameOf(p.authorId, d))}의 사진, 댓글 단 사람 ${n}명">
           <img src="${p.img}" alt="" loading="lazy" decoding="async" />${crown}
-          <span class="tile__meta"><span>${av(p.authorId, nameOf(p.authorId, d), 20, d)}${mine ? '내 사진' : esc(nameOf(p.authorId, d))}</span><span>댓글 ${n}</span></span>
+          <span class="tile__meta"><span>${av(p.authorId, nameOf(p.authorId, d), 20, d)}${mine ? '내 사진' : esc(nameOf(p.authorId, d))}</span><span>${n}명 참여</span></span>
         </button>`;
       })
       .join('');
@@ -50,7 +50,7 @@ export function home(root) {
           <div class="home__row">
             <span class="home__title">${esc(d.room.name)} · 오늘 호스트 ${esc(host)}</span>
           </div>
-          <div class="home__links"><button class="link" data-go="past">지난 1등</button><button class="link" data-go="settings">방 설정</button><button class="link" data-go="me">내 설정</button></div>
+          <div class="home__links"><button class="link" data-go="past">우리 방 앨범</button><button class="link" data-go="settings">방 설정</button><button class="link" data-go="me">내 설정</button></div>
           ${promptHtml}
           <div class="home__count" data-count>${esc(countdownText(d))}</div>
         </header>

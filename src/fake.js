@@ -163,7 +163,7 @@ export function seed() {
       cm('p3', '하늘', 0.28, 0.58, '내 자리 앞줄이다', 'arrow', 9 * MIN),
       cm('p4', '지수', 0.5, 0.45, '표정 왜 이래', 'arrow', 8 * MIN),
     ],
-    // 지난 라운드의 1등 (시험용). 지난 1등 화면이 이걸 보여 준다.
+    // 지난 라운드의 표지 (시험용). 우리 방 앨범 화면이 이걸 보여 준다.
     history: [
       { roundId: 'r0a', postId: 'h1', prompt: '뭐해? 지금 앞 찍어', at: now - 2 * 24 * HOUR },
       { roundId: 'r0b', postId: 'h2', prompt: '오늘 점심 뭐야', at: now - 24 * HOUR },

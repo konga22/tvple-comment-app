@@ -1,4 +1,4 @@
-// 호스트 방 깨우기: 한 줄 + (고르지 않아도 되는) 1등 주제 + 링크 보내기. 보내고 나면 QR과 링크 복사.
+// 호스트 방 깨우기: 한 줄 + (고르지 않아도 되는) 표지 주제 + 링크 보내기. 보내고 나면 QR과 링크 복사.
 import qrcode from 'qrcode-generator';
 import { get, doWake, inviteLink, shortLink, wakeEligibility } from '../store.js';
 import { esc, toast, copyText } from '../util.js';
@@ -32,7 +32,7 @@ export function wakeScreen(root) {
               <div class="wake__count small" data-count>0/20</div>
             </div>
             <div class="form__group">
-              <span class="small">오늘의 1등 주제 (안 골라도 돼요)</span>
+              <span class="small">오늘의 표지 주제 (안 골라도 돼요)</span>
               <div class="chips">
                 ${TOPICS.map((t) => `<button class="chip" data-topic="${t}" aria-pressed="false">${t}</button>`).join('')}
                 <button class="chip" data-custom aria-pressed="false">직접 입력</button>

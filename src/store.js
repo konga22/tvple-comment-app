@@ -177,9 +177,16 @@ export const roundPosts = (d = data) =>
   d.posts.filter((p) => p.roundId === d.round.id).sort((a, b) => a.ts - b.ts);
 export const commentsOf = (postId, d = data) =>
   d.comments.filter((c) => c.postId === postId).sort((a, b) => a.ts - b.ts);
-export const score = (p, d = data) => commentsOf(p.id, d).length;
-export const commenterCount = (p, d = data) => new Set(commentsOf(p.id, d).map((c) => c.authorId)).size;
-export const MIN_POSTS_FOR_CROWN = 2;
+// 표지 기준(사용자 결정 12/12): 사진 주인 본인의 댓글은 세지 않는다.
+export const RANK_CAP = 5; // 한 사람이 한 사진에서 점수로 인정받는 댓글 수 상한
+const othersOf = (p, d) => commentsOf(p.id, d).filter((c) => c.authorId !== p.authorId);
+export const commenterCount = (p, d = data) => new Set(othersOf(p, d).map((c) => c.authorId)).size;
+export const score = (p, d = data) => {
+  const per = new Map();
+  othersOf(p, d).forEach((c) => per.set(c.authorId, (per.get(c.authorId) || 0) + 1));
+  return [...per.values()].reduce((a, n) => a + Math.min(n, RANK_CAP), 0);
+};
+export const MIN_POSTS_FOR_CROWN = 2; // 표지는 사진이 2장 이상일 때만
 export const soloPost = (d = data) => d.posts.find((p) => p.id === d.round.soloPostId) || null;
 export const iPosted = (d = data) => roundPosts(d).some((p) => p.authorId === d.me.id);
 export const isHost = (d = data) => d.round.hostId === d.me.id;
@@ -217,7 +224,7 @@ export function wakeEligibility(d = data, now = Date.now()) {
 
 export function countdownText(d = data, now = Date.now()) {
   const r = d.round;
-  if (r.status === 'announced') return '오늘의 1등이 나왔어요';
+  if (r.status === 'announced') return '오늘의 표지가 나왔어요';
   if (r.status === 'idle') {
     if (r.anyoneWake) return '오늘은 아무나 방을 깨울 수 있어요';
     return `저녁 8시까지 안 깨우면 방이 저절로 열려요`;
@@ -230,7 +237,7 @@ export function countdownText(d = data, now = Date.now()) {
       : s >= 60
         ? `${Math.floor(s / 60)}분`
         : `${s}초`;
-  return `1등 발표까지 ${t}`;
+  return `표지 발표까지 ${t}`;
 }
 
 // ----- 쓰기 (update 안에서 부른다) -----
@@ -244,10 +251,11 @@ export function wake(d, { prompt, topic }, now = Date.now()) {
   r.announceAt = nextAt(22, now);
 }
 
-// 순위: 댓글 수 → 같으면 댓글을 단 사람 수 → 그래도 같으면 먼저 올린 사진(사용자 확정).
+// 표지 고르기(서버 20261212140000_tvple_cover.sql과 같은 기준): 댓글 단 사람 수(본인 제외) → 댓글 수(본인 제외, 사람당 5개까지) → 먼저 올린 사진.
+// roundPosts가 올린 시각 순이라 같은 점수면 앞선 사진이 먼저 나온다(sort는 안정 정렬).
 export function rankPosts(d = data) {
   return [...roundPosts(d)].sort(
-    (a, b) => score(b, d) - score(a, d) || commenterCount(b, d) - commenterCount(a, d)
+    (a, b) => commenterCount(b, d) - commenterCount(a, d) || score(b, d) - score(a, d)
   );
 }
 
@@ -255,11 +263,11 @@ export function announce(d, now = Date.now()) {
   const r = d.round;
   const ps = roundPosts(d);
   const ranked = rankPosts(d);
-  const w = ps.length >= MIN_POSTS_FOR_CROWN ? ranked[0] : null; // 사진 2장 이상일 때만 왕관
+  const w = ps.length >= MIN_POSTS_FOR_CROWN ? ranked[0] : null; // 사진 2장 이상일 때만 표지
   let nextHostId = null;
   r.streakSkip = false;
   if (w) {
-    // 같은 사람이 2번 연속 1등이면 내일 호스트는 2등(다른 사람)에게 넘어간다.
+    // 같은 사람이 2번 연속 표지면 내일 호스트는 다음 순서(다른 사람)에게 넘어간다.
     const last = d.history[d.history.length - 1];
     const lastAuthor = last && d.posts.find((p) => p.id === last.postId)?.authorId;
     if (lastAuthor && lastAuthor === w.authorId) {
@@ -284,7 +292,7 @@ export function announceNow() {
   });
 }
 
-// 시연용: 지금 1등 발표 / 오늘 라운드 초기화 (주소에 ?demo=1 일 때만 방 설정 맨 아래에 보인다)
+// 시연용: 지금 표지 발표 / 오늘 라운드 초기화 (주소에 ?demo=1 일 때만 방 설정 맨 아래에 보인다)
 export const demoOn = new URLSearchParams(location.search).get('demo') === '1';
 export async function demoAnnounce() {
   if (serverMode) return act(() => sv.demoAnnounce());

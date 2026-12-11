@@ -51,12 +51,12 @@ dev.innerHTML = `
   <button data-g="#/new">방 만들기</button>
   <button data-g="#/wake">방 깨우기 (호스트일 때)</button>
   <button data-g="invite">초대 링크 첫 화면</button>
-  <button data-g="#/result">1등 발표 (발표 후)</button>
-  <button data-g="#/past">지난 1등</button>
+  <button data-g="#/result">표지 발표 (발표 후)</button>
+  <button data-g="#/past">우리 방 앨범</button>
   <button data-g="#/settings">방 설정</button>
   <button data-g="#/me">내 설정</button>
   <p class="dim" style="margin-top:16px">시연</p>
-  <button data-a="announce">지금 바로 1등 발표하기</button>
+  <button data-a="announce">지금 바로 표지 발표하기</button>
   <button data-a="photo">내 시험용 사진 올리기</button>
   <button data-a="next">다음 라운드 시작</button>
   <button data-a="sleep">호스트가 잠수한 날</button>

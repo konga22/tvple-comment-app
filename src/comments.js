@@ -1,4 +1,4 @@
-// 사진 위에 댓글 말풍선을 그린다. 홈 상세·초대 화면·1등 발표 화면이 같이 쓴다.
+// 사진 위에 댓글 말풍선을 그린다. 홈 상세·초대 화면·표지 발표 화면이 같이 쓴다.
 import { get, commentsOf } from './store.js';
 import { esc, clamp, reduceMotion } from './util.js';
 

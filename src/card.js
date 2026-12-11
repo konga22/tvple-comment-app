@@ -123,20 +123,18 @@ export async function renderCard(post) {
     }
   }
 
-  // 1등 왕관
+  // 오늘의 표지 배지(책갈피 모양, 포인트색 하나)
   if (d.round.winnerPostId === post.id) {
     c.fillStyle = '#ffca28';
     const cx = PX + 24;
     const cy = PY + 24;
-    const s = 3.4;
+    const s = 3.6;
     c.beginPath();
-    c.moveTo(cx + 3 * s, cy + 19 * s);
-    c.lineTo(cx + 1 * s, cy + 6 * s);
-    c.lineTo(cx + 8 * s, cy + 11 * s);
-    c.lineTo(cx + 12 * s, cy + 3 * s);
-    c.lineTo(cx + 16 * s, cy + 11 * s);
-    c.lineTo(cx + 23 * s, cy + 6 * s);
-    c.lineTo(cx + 21 * s, cy + 19 * s);
+    c.moveTo(cx + 5 * s, cy + 2 * s);
+    c.lineTo(cx + 19 * s, cy + 2 * s);
+    c.lineTo(cx + 19 * s, cy + 22 * s);
+    c.lineTo(cx + 12 * s, cy + 17 * s);
+    c.lineTo(cx + 5 * s, cy + 22 * s);
     c.closePath();
     c.fill();
   }
