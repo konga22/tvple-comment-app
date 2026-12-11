@@ -1,5 +1,5 @@
 // 방 만들기와 방 설정(방장만 바꿈, 다른 멤버는 읽기 전용). 개인 설정은 me.js. 호스트(그날 1등)와 방장(방을 만든 사람)은 다른 역할이다.
-import { get, setRoomSetting, isRoomOwner, createRoom, nameOf, transferOwner, recoverOwner } from '../store.js';
+import { get, demoOn, demoAnnounce, demoReset, setRoomSetting, isRoomOwner, createRoom, nameOf, transferOwner, recoverOwner } from '../store.js';
 import { esc, toast } from '../util.js';
 import { av } from '../avatar.js';
 import { openConfirm } from '../composer.js';
@@ -94,6 +94,7 @@ export function settings(root) {
             <div data-fields></div>
             <div class="form__group" data-members></div>
             <div class="form__group" data-recover></div>
+            ${demoOn && !ro ? '<div class="form__group"><h2>시연용</h2><p class="small" style="margin:0">방장만 보여요. 이 방의 오늘 라운드만 바뀌어요.</p><button class="btn is-quiet" data-demo="announce">지금 1등 발표</button><button class="btn is-quiet" data-demo="reset">오늘 라운드 초기화</button></div>' : ''}
           </div>
         </div>
       </section>`;
@@ -129,6 +130,19 @@ export function settings(root) {
             draw();
           },
         });
+      })
+    );
+    root.querySelectorAll('[data-demo]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        try {
+          await (b.dataset.demo === 'announce' ? demoAnnounce() : demoReset());
+          toast(b.dataset.demo === 'announce' ? '1등을 발표했어요' : '오늘 라운드를 처음으로 돌렸어요');
+        } catch (e) {
+          toast('시연 동작을 못 했어요');
+        }
+        b.disabled = false;
+        draw();
       })
     );
     // 방장이 아닌 사람: 복구 코드로 방장 되찾기
