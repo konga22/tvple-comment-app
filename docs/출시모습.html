@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>티비플 출시 모습 (위젯 한 장)</title>
+<style>
+  :root { --bg:#15161a; --raised:#1f2026; --tile:#2b2d35; --ink:#f4f4f2; --ink2:#9a9ca3; --accent:#ffca28; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0c0d10; color: var(--ink); font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; display: flex; justify-content: center; padding: 32px 16px; }
+  .sheet { width: 390px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .note { color: var(--ink2); font-size: 13px; margin: 0 0 20px; line-height: 1.5; }
+  .phone { background: var(--bg); border-radius: 36px; padding: 28px 16px 24px; margin-bottom: 28px; }
+  .lock__time { text-align: center; font-size: 64px; font-weight: 700; letter-spacing: -2px; margin: 8px 0 20px; }
+  .lock__date { text-align: center; color: var(--ink2); font-size: 15px; margin-top: 16px; }
+  .cap { color: var(--ink2); font-size: 12px; margin: 10px 4px 0; }
+  .w { background: var(--raised); border-radius: 22px; padding: 14px; }
+  .w--m { height: 158px; display: flex; gap: 12px; }
+  .w--s { width: 158px; height: 158px; display: flex; flex-direction: column; justify-content: space-between; }
+  .row { display: flex; gap: 12px; align-items: flex-start; }
+  .ph { background: var(--tile); border-radius: 10px; position: relative; overflow: hidden; }
+  .ph.a { background: #4b5b4f; } .ph.b { background: #5a4d44; } .ph.c { background: #444a5c; }
+  .m__photo { width: 98px; height: 130px; flex: none; }
+  .crown { position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; fill: var(--accent); }
+  .bub { position: absolute; background: rgba(21,22,26,.82); border-radius: 8px; padding: 3px 7px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .m__txt { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+  .k { color: var(--ink2); font-size: 12px; font-weight: 600; }
+  .big { font-size: 20px; font-weight: 800; line-height: 1.25; }
+  .cta { align-self: flex-start; background: var(--accent); color: #15161a; font-weight: 800; font-size: 13px; padding: 7px 14px; border-radius: 999px; }
+  .s__prompt { font-size: 17px; font-weight: 800; line-height: 1.25; }
+  .s__row { display: flex; align-items: center; justify-content: space-between; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; margin-right: 6px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+  .app { text-align: center; font-size: 11px; color: var(--ink2); }
+  .ico { width: 58px; height: 58px; border-radius: 14px; background: var(--raised); margin: 0 auto 6px; display: flex; align-items: center; justify-content: center; }
+  .ico svg { width: 30px; height: 30px; fill: var(--accent); }
+  .msg { background: var(--raised); border-radius: 16px; padding: 12px 14px; font-size: 14px; line-height: 1.45; }
+  .msg b { font-weight: 800; }
+  .msg .link { color: var(--ink2); font-size: 12px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <h1>티비플 출시 모습</h1>
+  <p class="note">웹 시제품에는 위젯이 없다(웹에서는 홈 화면 위젯을 만들 수 없다). 정식 앱에서 이렇게 보이게 할 계획을 한 장으로 보여 주는 화면이다. 사진 자리는 색 블록으로 대신했다.</p>
+
+  <!-- 1) 잠금 화면: 호스트가 방을 깨웠을 때 -->
+  <section class="phone" aria-label="잠금화면">
+    <div class="lock__date">12월 12일 토요일</div>
+    <div class="lock__time">19:42</div>
+    <div class="w w--m">
+      <div class="ph m__photo a"><div class="bub" style="left:8px;top:16px">이거 뭐야 ㅋㅋ</div><div class="bub" style="left:14px;bottom:28px">나도 먹고싶다</div></div>
+      <div class="m__txt">
+        <div><div class="k"><span class="dot"></span>우리 방 · 오늘 호스트 민수</div><div class="big">"뭐해?"</div></div>
+        <div class="cta">내 컷 올리기</div>
+      </div>
+    </div>
+    <p class="cap">잠금화면 중간 위젯 · 호스트가 방을 깨우면 소환 멘트가 뜬다. 누르면 바로 카메라.</p>
+  </section>
+
+  <!-- 2) 홈 화면: 사진과 댓글 수 -->
+  <section class="phone" aria-label="홈화면">
+    <div class="row">
+      <div class="w w--s">
+        <div class="s__row"><span class="k">우리 방</span><span class="k">3시간 뒤 발표</span></div>
+        <div>
+          <div class="s__prompt">"뭐해?"</div>
+          <div class="k" style="margin-top:6px">오늘 사진 4장 · 댓글 17</div>
+        </div>
+        <div class="row" style="gap:6px">
+          <div class="ph a" style="width:30px;height:30px;border-radius:8px"></div>
+          <div class="ph b" style="width:30px;height:30px;border-radius:8px"></div>
+          <div class="ph c" style="width:30px;height:30px;border-radius:8px"></div>
+          <div class="ph" style="width:30px;height:30px;border-radius:8px"></div>
+        </div>
+      </div>
+      <div class="w w--s">
+        <div class="s__row"><span class="k">어제의 1등</span>
+          <svg class="crown" style="position:static" viewBox="0 0 24 24"><path d="M3 18h18l1.5-11-5.5 4-5-7-5 7-5.5-4z"/></svg></div>
+        <div class="ph a" style="flex:1;margin:8px 0"><div class="bub" style="left:8px;bottom:8px">댓글 9</div></div>
+        <div class="k">수아 · 내일 호스트</div>
+      </div>
+    </div>
+    <p class="cap">홈 화면 위젯 · 왼쪽은 오늘 현황, 오른쪽은 어제의 1등과 내일 호스트.</p>
+    <div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:18px">
+      <div class="app"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 18h18l1.5-11-5.5 4-5-7-5 7-5.5-4z"/></svg></div>티비플</div>
+    </div>
+  </section>
+
+  <!-- 3) 카톡: 알림 대신 소환 링크 -->
+  <section class="phone" aria-label="카톡 소환">
+    <div class="msg"><b>민수</b>: 뭐해? 오늘 방 열었어. 한 컷씩 올려 봐
+      <div class="link">링크 하나로 바로 들어와요. 설치·가입 없음</div></div>
+    <p class="cap">웹 시제품의 알림 대체 · 푸시 대신 카톡 단톡방에 소환 링크를 보낸다(방 깨우기 화면의 `방 깨우고 카톡 링크 보내기`).</p>
+  </section>
+</main>
+</body>
+</html>
