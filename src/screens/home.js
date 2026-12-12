@@ -1,6 +1,6 @@
 // 우리 방 홈. 엄지가 누를 곳은 하단 버튼 하나, 역할에 따라 글자만 바뀐다.
 import { get, subscribe, onTick, roundPosts, commenterCount, nameOf, iPosted, wakeEligibility, countdownText } from '../store.js';
-import { esc } from '../util.js';
+import { esc, iga } from '../util.js';
 import { av } from '../avatar.js';
 import { ICON } from '../icons.js';
 import { pickPhoto } from '../composer.js';
@@ -23,7 +23,7 @@ export function home(root) {
     let action;
     if (r.status === 'announced') action = `<button class="btn" data-act="result">표지 발표 보기</button>`;
     else if (elig === 'host') action = `<button class="btn" data-act="wake">방 깨우기</button>`;
-    else if (elig === 'wait') action = `<button class="btn" disabled>${esc(host)}가 깨우길 기다려요</button>`;
+    else if (elig === 'wait') action = `<button class="btn" disabled>${esc(host)}${iga(host)} 깨우길 기다려요</button>`;
     else if (!posted) {
       action =
         (d.room.lock ? `<div class="home__hint">오늘 첫 댓글은 공짜예요. 내 사진을 올리면 마음껏 달 수 있어요</div>` : '') +

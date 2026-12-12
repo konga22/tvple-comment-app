@@ -125,3 +125,11 @@ export function cropSquare(file, size = 512) {
     img.src = url;
   });
 }
+
+// 받침 있으면 '이', 없으면 '가' (이름 뒤 조사)
+export function iga(name) {
+  const ch = String(name || '').trim().slice(-1);
+  const c = ch.charCodeAt(0);
+  if (c >= 0xac00 && c <= 0xd7a3) return (c - 0xac00) % 28 ? '이' : '가';
+  return '가';
+}

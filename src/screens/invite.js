@@ -1,6 +1,6 @@
 // 초대 링크를 연 친구의 첫 화면. 가입·설치·닉네임 입력 없이 사진 위를 눌러 바로 댓글을 단다.
 import { get, serverMode, joinByCode, becomeGuest, renameMe, subscribe, roundPosts, nameOf, commentGate } from '../store.js';
-import { esc, toast } from '../util.js';
+import { esc, toast, iga } from '../util.js';
 import { drawComments } from '../comments.js';
 import { openComposer, openLockSheet, closeSheets, pickPhoto } from '../composer.js';
 import { $ } from '../util.js';
@@ -75,8 +75,13 @@ function inviteView(root) {
 
   const build = () => {
     const d = get();
+    if (!post && d.round.status !== 'open') {
+      sec.innerHTML = `<div class="invite__head"><p class="h1">아직 방이 깨어나지 않았어요</p></div>
+        <div class="scroll"><div class="bigshoot"><p class="h1" style="margin:0">${esc(hostName)}${iga(hostName)} 깨우면 시작해요</p><p class="small" style="margin:0">방이 깨어나면 이 링크로 다시 들어와 사진을 올려요.</p></div></div>`;
+      return;
+    }
     if (!post) {
-      sec.innerHTML = `<div class="invite__head"><p class="h1">${esc(hostName)}가 방을 깨웠어요!</p><p class="invite__prompt">"${esc(d.round.prompt)}"</p></div>
+      sec.innerHTML = `<div class="invite__head"><p class="h1">${esc(hostName)}${iga(hostName)} 방을 깨웠어요!</p><p class="invite__prompt">"${esc(d.round.prompt)}"</p></div>
         <div class="scroll"><div class="bigshoot"><p class="h1" style="margin:0">첫 컷의 주인공이 되어 보세요</p><p class="small" style="margin:0">아직 올라온 사진이 없어요. 내 사진이 방의 첫 사진이 돼요.</p></div></div>
         <footer class="dock"><button class="btn" data-up>지금 1컷 찍기</button></footer>`;
       sec.querySelector('[data-up]').addEventListener('click', startUpload);
@@ -85,7 +90,7 @@ function inviteView(root) {
     sec.innerHTML = `
       ${inKakao() ? `<div class="small" style="padding:var(--s2) var(--s4) 0">사진이 안 올라가면 오른쪽 아래 ⋯ 를 눌러 다른 브라우저로 열어 주세요</div>` : ''}
       <div class="invite__head">
-        <p class="h1">${esc(hostName)}가 방을 깨웠어요</p>
+        <p class="h1">${esc(hostName)}${iga(hostName)} 방을 깨웠어요</p>
         <p class="invite__prompt">"${esc(d.round.prompt)}"</p>
       </div>
       <div class="photo" data-photo>
