@@ -4,12 +4,13 @@ import { seed, randomNick, fakePhoto } from './fake.js';
 import { uid } from './util.js';
 import * as sv from './backend/server.js';
 import { toast } from './util.js';
+import { sk } from './slot.js';
 const toastErr = (m) => toast(m);
 
 // 서버 방식: .env.local 에 Supabase 값이 있을 때만 켜진다. 없으면 아래 localStorage 시제품 그대로.
 export const serverMode = sv.enabled;
 
-const KEY = 'tvple-proto-v1';
+const KEY = sk('tvple-proto-v1');
 const HOUR = 3600 * 1000;
 export const AUTO_OPEN_TEXT = '오늘 호스트 잠수! 아무나 첫 컷 던져';
 
@@ -106,8 +107,8 @@ export async function initServer() {
     if (!document.hidden) pull();
   });
 }
-// 읽기 주기: 홈 3초, 사진 상세 1.5초(댓글이 빨리 보이게). 숨은 화면에서는 읽지 않는다.
-let pullMs = 3000;
+// 읽기 주기: 홈 2초(바뀐 것만 받아 가벼워서 반대편에 3초 안에 보이게), 사진 상세 1.5초(댓글이 빨리 보이게). 숨은 화면에서는 읽지 않는다.
+let pullMs = 2000;
 let timer = null;
 function schedule() {
   clearInterval(timer);

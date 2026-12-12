@@ -1,3 +1,4 @@
+import { sk } from './slot.js';
 // 작은 도우미들. 화면 코드가 공통으로 쓴다.
 
 export const esc = (s) =>
@@ -144,7 +145,7 @@ export function iga(name) {
 export function resetDevice() {
   [localStorage, sessionStorage].forEach((st) => {
     Object.keys(st)
-      .filter((k) => k.startsWith('tvple'))
+      .filter((k) => k.startsWith(sk('tvple')))
       .forEach((k) => st.removeItem(k));
   });
   location.hash = '';

@@ -1,10 +1,11 @@
 // 서버 방식(Supabase): 화면이 쓰는 상태 모양(room/round/posts/comments/me)을 서버 표에서 만들어 준다.
 // 쓰기는 모두 tvple_ 함수(rpc)로만 한다. 규칙(잠금·방장·호스트)은 서버가 한 번 더 확인한다.
+import { sk } from '../slot.js';
 import { enabled, signIn, rpc, select, NET_MSG } from './supabase.js';
 export { enabled };
 
-const ROOM_KEY = 'tvple-sb-room';
-const CODE_KEY = 'tvple-sb-recovery';
+const ROOM_KEY = sk('tvple-sb-room');
+const CODE_KEY = sk('tvple-sb-recovery');
 export const roomId = () => localStorage.getItem(ROOM_KEY) || '';
 // 증분 읽기용 기억: 처음 한 번 전체를 읽고, 그 뒤에는 바뀐 것만 받아 여기에 합친다. 방이 바뀌면 버린다.
 let cache = null;
@@ -20,7 +21,7 @@ export const forgetRoom = () => {
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-const token = () => JSON.parse(localStorage.getItem('tvple-sb-session') || '{}').access_token;
+const token = () => JSON.parse(localStorage.getItem(sk('tvple-sb-session')) || '{}').access_token;
 
 // 사진: 비공개 저장소라 잠깐 쓰는 주소(서명 주소)로 받는다. 50분 동안 기억해 둔다.
 const urlCache = new Map();
@@ -94,7 +95,7 @@ export async function load(nick) {
   // 멤버 목록은 방이 커질수록 무거워서 15초에 한 번만 통째로 받고, 그 사이에는 사람 수만 본다(사람 수가 달라지면 바로 다시 받는다). 내가 이름·사진을 바꿀 때는 바로 받는다.
   const MEMBERS = 'user_id,name,avatar_path,notify,joined';
   const needMembers = first || Date.now() - c.membersAt > 15000;
-  const embed = `${needMembers ? `members:tvple_members(${MEMBERS})` : 'mcount:tvple_members(count)'},rounds:tvple_rounds(*),posts:tvple_posts(*),comments:tvple_comments(*),total:tvple_comments(count)`;
+  const embed = `${needMembers ? `members:tvple_members(${MEMBERS})` : 'mcount:tvple_members(count)'},rounds:tvple_rounds(*),posts:tvple_posts(*),comments:tvple_comments(*),total:tvple_comments(count),ptotal:tvple_posts(count)`;
   const filt = first
     ? 'rounds.order=created_at.asc&posts.order=created_at.asc&comments.order=created_at.asc'
     : `rounds.order=created_at.desc&rounds.limit=1&posts.round_id=eq.${lastId}&comments.created_at=gte.${c.cursor || '1970-01-01T00:00:00Z'}&comments.order=created_at.asc`;
@@ -115,6 +116,7 @@ export async function load(nick) {
   const roundsIn = room.rounds;
   const postsIn = room.posts;
   const commentsIn = room.comments;
+  const postTotal = room.ptotal && room.ptotal[0] ? room.ptotal[0].count : null;
   const commentTotal = room.total && room.total[0] ? room.total[0].count : null;
   let rounds;
   if (first) rounds = roundsIn;
@@ -124,7 +126,11 @@ export async function load(nick) {
     c.posts = new Map((await select('posts', `${q}&order=created_at.asc`)).map((p) => [p.id, p])); // 읽은 뒤에 바꿔서, 중간에 끊겨도 기억이 반쯤 비지 않는다
   } else rounds = roundsIn[0] ? [...c.rounds.slice(0, -1), roundsIn[0]] : c.rounds;
   c.rounds = rounds;
-  for (const p of postsIn) c.posts.set(p.id, p); // 같은 id는 덮어써서 두 번 들어가지 않고, 저장 허용·댓글 허용 같은 바뀐 값도 반영된다
+  for (const p of postsIn) c.posts.set(p.id, p);
+  // 사진도 개수가 다르면(시연 '라운드 초기화'처럼 같은 회차의 사진이 지워짐) 사진을 전체로 다시 읽는다
+  if (postTotal !== null && postTotal !== c.posts.size) {
+    c.posts = new Map((await select('posts', `${q}&order=created_at.asc`)).map((p) => [p.id, p]));
+  } // 같은 id는 덮어써서 두 번 들어가지 않고, 저장 허용·댓글 허용 같은 바뀐 값도 반영된다
   for (const m of commentsIn) c.comments.set(m.id, m);
   // 개수가 서로 다르면(지워졌거나 빠졌다) 댓글만 전체로 다시 읽어 맞춘다. 지운 댓글은 이 길로만 사라진다.
   if (commentTotal !== null && commentTotal !== c.comments.size) {

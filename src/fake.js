@@ -1,3 +1,4 @@
+import { sk } from './slot.js';
 // 시험용 가짜 데이터. 서버(Supabase)를 붙이기 전까지 모든 화면을 이 데이터로 잇는다.
 // 사진마다 "시험용 사진"이라고 적혀 있어 진짜 사진과 헷갈리지 않는다.
 import { uid } from './util.js';
@@ -71,10 +72,10 @@ export function randomNick() {
 function deviceId() {
   let id = '';
   try {
-    id = localStorage.getItem('tvple-device') || '';
+    id = localStorage.getItem(sk('tvple-device')) || '';
     if (!id) {
       id = `d_${uid()}${uid()}`;
-      localStorage.setItem('tvple-device', id);
+      localStorage.setItem(sk('tvple-device'), id);
     }
   } catch {
     id = `d_${uid()}`;

@@ -1,10 +1,11 @@
 // Supabase 연결(라이브러리 없이 fetch만). 주소·공개 키가 .env.local 에 있을 때만 켜진다.
 // 쓰는 키는 공개(publishable) 키 하나뿐이고, 로그인은 익명 로그인이다. 아직 서버에 표가 올라가지 않아 시험 전이다.
+import { sk } from '../slot.js';
 const URL_ = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const enabled = !!(URL_ && KEY);
 
-const SESSION = 'tvple-sb-session';
+const SESSION = sk('tvple-sb-session');
 let session = null;
 try {
   session = JSON.parse(localStorage.getItem(SESSION) || 'null');

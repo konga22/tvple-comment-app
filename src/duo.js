@@ -1,22 +1,13 @@
-// 두 폰 화면: 왼쪽 아이폰, 오른쪽 안드로이드. 출처가 다르면 저장소가 갈려 서로 다른 익명 사용자가 된다.
-// 오른쪽 출처: 로컬 개발·미리보기는 127.0.0.1(왼쪽이 localhost일 때), 배포본은 Cloudflare 브랜치 별칭.
+// 두 폰 화면: 왼쪽 아이폰, 오른쪽 안드로이드. 오른쪽은 저장 칸 이름표(slot=right)로 갈라 서로 다른 익명 사용자가 된다.
 import './styles/fonts.css';
 import './styles/tokens.css';
 
-const RIGHT_ALIAS = 'https://android.tvple-comment-app.pages.dev'; // 같은 빌드를 올린 다른 출처
-function rightOrigin() {
-  const { protocol, hostname, port } = location;
-  const p = port ? ':' + port : '';
-  if (hostname === 'localhost') return `${protocol}//127.0.0.1${p}`;
-  if (hostname === '127.0.0.1') return `${protocol}//localhost${p}`;
-  return RIGHT_ALIAS;
-}
-const LEFT = location.origin;
-const RIGHT = rightOrigin();
+// 두 폰은 같은 출처를 쓰고, 오른쪽 폰만 주소에 slot=right 를 붙여 저장값(익명 로그인·방)을 갈라 둔다(src/slot.js).
+const ORIGIN = location.origin;
 
 const PHONES = [
-  { id: 'left', name: '아이폰', origin: LEFT, w: 390, h: 844, bezel: 12, band: 47, radius: 56, kind: 'ios' },
-  { id: 'right', name: '안드로이드', origin: RIGHT, w: 412, h: 915, bezel: 8, band: 36, radius: 30, kind: 'and' },
+  { id: 'left', name: '아이폰', origin: ORIGIN, slot: '', w: 390, h: 844, bezel: 12, band: 47, radius: 56, kind: 'ios' },
+  { id: 'right', name: '안드로이드', origin: ORIGIN, slot: 'right', w: 412, h: 915, bezel: 8, band: 36, radius: 30, kind: 'and' },
 ];
 
 const css = document.createElement('style');
@@ -71,7 +62,7 @@ for (const h of PHONES) {
   screen.style.borderRadius = h.radius + 'px';
   status.style.height = h.band + 'px';
   iframe.style.height = h.h - h.band + 'px';
-  iframe.src = `${h.origin}/?single=1`;
+  iframe.src = `${h.origin}/?single=1${h.slot ? '&slot=' + h.slot : ''}`;
   phones[h.id] = { ...h, wrap, body, iframe };
 }
 
@@ -118,7 +109,7 @@ reset.addEventListener('click', () => {
 btn.addEventListener('click', () => {
   if (!room.code) return;
   const r = phones.right;
-  r.iframe.src = `${r.origin}/?single=1#/i/${room.code}`;
+  r.iframe.src = `${r.origin}/?single=1&slot=${r.slot}#/i/${room.code}`;
   hint.textContent = '오른쪽 폰이 초대 링크로 들어갔어요';
 });
 

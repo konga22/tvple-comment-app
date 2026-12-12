@@ -244,7 +244,7 @@ export function detail(root, { id }) {
   window.addEventListener('resize', onResize);
   setPullRate(1500);
   return () => {
-    setPullRate(3000);
+    setPullRate(2000);
     off();
     window.removeEventListener('resize', onResize);
     closeSheets(sec);
