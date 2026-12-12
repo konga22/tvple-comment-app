@@ -14,6 +14,7 @@ import { wakeScreen } from './screens/wake.js';
 import { invite } from './screens/invite.js';
 import { result } from './screens/result.js';
 import { past } from './screens/past.js';
+import { launch } from './screens/launch.js';
 
 route('/', home);
 route('/photo/:id', detail);
@@ -25,6 +26,7 @@ route('/me', mySettings);
 route('/i/:code', invite);
 route('/result', result);
 route('/past', past);
+route('/launch', launch);
 
 // 방을 열 때 한 번 시각을 계산한다 (서버 작업 없이)
 update(() => {});

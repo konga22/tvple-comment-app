@@ -43,6 +43,7 @@ export function mySettings(root) {
                 </div>
                 <button class="sw" role="switch" aria-checked="${notify}" data-notify aria-label="방 깨우기 알림 받기"></button>
               </div>
+              <button class="link" data-launch style="align-self:flex-start">정식 앱에서는 이렇게 와요</button>
             </div>
             ${
               isRoomOwner(s)
@@ -110,6 +111,7 @@ export function mySettings(root) {
       el.textContent = hidden ? await renewRecoveryCode() : '••••';
       e.currentTarget.textContent = hidden ? '가리기' : '보기';
     });
+    root.querySelector('[data-launch]').addEventListener('click', () => go('#/launch'));
     root.querySelector('[data-notify]').addEventListener('click', async () => {
       await setNotify(get().me.notify === false);
       draw();
