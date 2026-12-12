@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>핀핀 발표용 데모 방 만들기·지우기</title>
+<!--
+  개발 서버(npm run dev)에서 http://localhost:5173/tools/demo-rooms.html 로 연다. 빌드(dist)에는 들어가지 않는다.
+  서버에는 앱과 같은 공개 키 + 익명 사용자 토큰으로만 쓴다(비밀 키 없음). 이 페이지를 연 브라우저가 세 방의 방장이다.
+-->
+<style>
+  body { margin: 0; padding: 24px; background: #15161a; color: #f4f4f2; font: 14px/1.5 Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; max-width: 720px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p, label { color: #9a9ca3; }
+  input { background: #1f2026; border: 0; color: #f4f4f2; padding: 8px 10px; border-radius: 8px; width: 320px; font: inherit; }
+  button { background: #ffca28; color: #15161a; font: inherit; font-weight: 800; border: 0; border-radius: 10px; padding: 10px 16px; margin: 8px 8px 8px 0; cursor: pointer; }
+  button.quiet { background: #2b2d35; color: #f4f4f2; }
+  button:disabled { opacity: .4; cursor: default; }
+  pre { background: #1f2026; padding: 12px; border-radius: 10px; white-space: pre-wrap; min-height: 120px; }
+</style>
+</head>
+<body>
+<h1>발표용 데모 방</h1>
+<p>본 방 1개 + 예비 방 2개를 한 번에 만들고 지웁니다. 방마다 어제·그저께의 '지난 표지'와 오늘 사진·위치 드립 댓글이 들어갑니다.</p>
+<p><label>초대 주소의 바탕 <input id="base" value="https://tvple-comment-app.pages.dev" /></label></p>
+<button id="make">데모 방 3개 만들기</button><button id="wipe" class="quiet">만든 방 지우기</button>
+<pre id="log"></pre>
+<script type="module" src="/tools/demo-rooms.js"></script>
+</body>
+</html>
