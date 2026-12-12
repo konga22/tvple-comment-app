@@ -3,7 +3,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/screens.css';
 import { route, start, go } from './router.js';
-import { get, serverMode, hasRoom, initServer, tick, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll } from './store.js';
+import { get, serverMode, hasRoom, initServer, tick, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll, demoOn, demoAnnounce, demoReset } from './store.js';
 import { home } from './screens/home.js';
 import { detail } from './screens/detail.js';
 import { newRoom, settings, ownerCode } from './screens/room.js';
@@ -45,11 +45,15 @@ const fit = () => {
 fit();
 addEventListener('resize', fit);
 
-// PC에서만 보이는 시험용 화면 이동 (폰에서는 방 설정의 시연 도구)
+// PC에서만 보이는 시험용 화면 이동. 배포본에서는 숨기고, 개발 서버이거나 주소에 ?demo=1 일 때만 보인다.
+// 서버 방식에서는 시연 버튼이 실제 방에 닿으므로 서버가 막아 주는 것(방장만 하는 표지 발표·라운드 초기화)만 쓰고, 방을 어지럽히는 잠수 시연은 뺀다.
 const dev = document.getElementById('dev');
-dev.innerHTML = `
+if (!(import.meta.env.DEV || demoOn)) {
+  dev.remove();
+} else {
+  dev.innerHTML = `
   <h2>시험용 화면 이동</h2>
-  <p>가짜 데이터로 돌아가요. 서버는 아직 없어요.</p>
+  <p>${serverMode ? '서버에 연결돼 있어요. 시연 버튼은 실제 방에 반영되고, 방장만 눌러져요.' : '서버 없이 이 브라우저에서만 돌아요.'}</p>
   <button data-g="#/">우리 방 홈</button>
   <button data-g="#/new">방 만들기</button>
   <button data-g="#/wake">방 깨우기 (호스트일 때)</button>
@@ -58,26 +62,27 @@ dev.innerHTML = `
   <button data-g="#/past">우리 방 앨범</button>
   <button data-g="#/settings">방 설정</button>
   <button data-g="#/me">내 설정</button>
-  <p class="dim" style="margin-top:16px">시연</p>
+  <p class="dim" style="margin-top:16px">시연${serverMode ? ' (실제 방)' : ''}</p>
   <button data-a="announce">지금 바로 표지 발표하기</button>
   <button data-a="photo">내 시험용 사진 올리기</button>
   <button data-a="next">다음 라운드 시작</button>
-  <button data-a="sleep">호스트가 잠수한 날</button>
-  <button data-a="reset">처음 상태로</button>`;
-dev.addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  if (b.dataset.g === 'invite') return go(`#/i/${get().room.code}`);
-  if (b.dataset.g) return go(b.dataset.g);
-  const a = {
-    announce: () => (announceNow(), go('#/result')),
-    photo: () => (addFakePost(), go('#/')),
-    next: () => (get().round.status === 'announced' ? (startNextRound(), go('#/')) : go('#/')),
-    sleep: () => (makeHostSleep(), go('#/')),
-    reset: () => (resetAll(), go('#/')),
-  }[b.dataset.a];
-  if (a) a();
-});
+  ${serverMode ? '' : '<button data-a="sleep">호스트가 잠수한 날</button>'}
+  <button data-a="reset">${serverMode ? '오늘 라운드 초기화' : '처음 상태로'}</button>`;
+  dev.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.g === 'invite') return go(`#/i/${get().room.code}`);
+    if (b.dataset.g) return go(b.dataset.g);
+    const a = {
+      announce: () => (serverMode ? demoAnnounce() : announceNow(), go('#/result')),
+      photo: () => (addFakePost(), go('#/')),
+      next: () => (get().round.status === 'announced' ? (startNextRound(), go('#/')) : go('#/')),
+      sleep: () => (makeHostSleep(), go('#/')),
+      reset: () => (serverMode ? demoReset() : resetAll(), go('#/')),
+    }[b.dataset.a];
+    if (a) a();
+  });
+}
 
 // 시험·점검용 손잡이
 window.__tvple = { get, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll };
