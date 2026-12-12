@@ -12,6 +12,12 @@ img { display: block; }
 #stage { height: 100dvh; display: grid; place-items: center; }
 #phone { --ph: 100dvh; position: relative; width: 100vw; height: 100dvh; background: var(--bg); overflow: hidden; }
 #app { position: absolute; inset: 0; display: flex; flex-direction: column; }
+/* 카톡 인앱 안내 줄(src/inapp.js): 있을 때만 앱을 그만큼 내린다 */
+.inbar { position: absolute; top: 0; left: 0; right: 0; height: 28px; z-index: 30; display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s2) 0 var(--s4); background: var(--raised); color: var(--ink2); font-size: 12px; white-space: nowrap; }
+.inbar__t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.inbar__go { flex: none; color: var(--accent); font-weight: 800; font-size: 12px; padding: 0 var(--s1); height: 100%; }
+.inbar__x { flex: none; width: 28px; height: 100%; font-size: 16px; color: var(--ink2); }
+#phone.has-inbar #app { top: 28px; }
 @media (min-width: 560px) and (min-height: 520px) {
   #stage { background: #0c0d10; grid-template-columns: auto auto; gap: 56px; justify-content: center; }
   #phone { --ph: 844px; width: 390px; height: 844px; border-radius: 44px; transform-origin: center; transform: scale(var(--k, 1)); box-shadow: 0 0 0 10px #1b1c21, 0 30px 80px rgba(0, 0, 0, 0.5); }
@@ -115,6 +121,7 @@ img { display: block; }
 /* ---- 아래에서 올라오는 시트 ---- */
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--raised); border-radius: var(--r-sheet) var(--r-sheet) 0 0; padding: var(--s2) var(--s4) calc(var(--s2) + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: var(--s2); }
 .sheet .btn { height: var(--btn-h); }
+.sheet__msg { word-break: keep-all; }
 .sheet__row { display: flex; gap: var(--s2); align-items: center; }
 .sheet__row .link { flex: none; white-space: nowrap; }
 .sheet__row .sheet__msg { flex: 1; min-width: 0; word-break: keep-all; }

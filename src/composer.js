@@ -2,6 +2,7 @@
 import { get, addComment, addPost, saveFailed } from './store.js';
 import { esc, toast, cropPhoto, vibrate, clamp } from './util.js';
 import { placeCm } from './comments.js';
+import { askExternal } from './inapp.js';
 
 export const STYLES = [
   ['arrow', '화살표'],
@@ -11,7 +12,9 @@ export const STYLES = [
 let lastStyle = 'arrow';
 
 let uploading = false; // 올리는 중에 다시 눌러 같은 사진이 두 번 올라가지 않게
-export function pickPhoto(after) {
+// 카톡 안이면 올리기 전에 크롬/사파리로 옮기길 한 번 권한다(src/inapp.js). 그 밖에서는 바로 고른다.
+export const pickPhoto = (after) => (uploading ? toast('사진을 올리는 중이에요. 조금만 기다려 주세요') : askExternal(() => pickPhotoNow(after)));
+function pickPhotoNow(after) {
   if (uploading) return toast('사진을 올리는 중이에요. 조금만 기다려 주세요');
   const inp = document.createElement('input');
   inp.type = 'file';

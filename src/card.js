@@ -5,6 +5,7 @@ import { get, commentsOf, nameOf, inviteLink, shortLink } from './store.js';
 import { visibleComments } from './comments.js';
 import { copyText, toast, $ } from './util.js';
 import { ICON } from './icons.js';
+import { isKakao, isAndroid, openExternal } from './inapp.js';
 
 const W = 1080;
 const H = 1920;
@@ -209,7 +210,9 @@ export async function openCardView(host, post) {
     const showFull = () => {
       const f = document.createElement('div');
       f.className = 'savefull';
-      f.innerHTML = `<p>이미지를 길게 눌러 저장하세요</p><img src="${url}" alt="9:16 공유 카드" /><button class="link" data-x>닫기</button>`;
+      f.innerHTML = `<p>이미지를 길게 눌러 저장하세요</p><img src="${url}" alt="9:16 공유 카드" />${isKakao() ? `<button class="link" data-ext>${isAndroid() ? '크롬에서 열면 한 번에 저장돼요 · 외부 브라우저로 열기' : '사파리에서 열면 한 번에 저장돼요 · 주소 복사'}</button>` : ''}<button class="link" data-x>닫기</button>`;
+      const ext = $('[data-ext]', f);
+      if (ext) ext.addEventListener('click', openExternal);
       view.appendChild(f);
       $('[data-x]', f).addEventListener('click', () => f.remove());
     };

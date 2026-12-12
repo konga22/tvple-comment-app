@@ -5,6 +5,7 @@ import './styles/screens.css';
 import { route, start, go } from './router.js';
 import { get, subscribe, serverMode, hasRoom, hasLoaded, initServer, tick, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll, demoOn, demoAnnounce, demoReset } from './store.js';
 import { resetDevice } from './util.js';
+import { mountInAppBar } from './inapp.js';
 import { home } from './screens/home.js';
 import { detail } from './screens/detail.js';
 import { newRoom, settings, ownerCode } from './screens/room.js';
@@ -42,6 +43,7 @@ const boot = async () => {
   start(document.getElementById('app'));
 };
 boot();
+mountInAppBar(); // 카톡 인앱일 때만 맨 위에 얇은 안내 한 줄
 
 // 두 폰 화면(src/duo.js) 안에서 열렸을 때: 방 코드와 내 id를 맨 위 창에 알려 준다(초대 버튼·머리줄용). 맨 위 창 출처를 알 때만 보낸다.
 if (window.top !== window) {
