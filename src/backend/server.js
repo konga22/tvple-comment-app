@@ -6,11 +6,17 @@ export { enabled };
 const ROOM_KEY = 'tvple-sb-room';
 const CODE_KEY = 'tvple-sb-recovery';
 export const roomId = () => localStorage.getItem(ROOM_KEY) || '';
+// 증분 읽기용 기억: 처음 한 번 전체를 읽고, 그 뒤에는 바뀐 것만 받아 여기에 합친다. 방이 바뀌면 버린다.
+let cache = null;
 export const setRoom = (id, recovery) => {
+  cache = null;
   localStorage.setItem(ROOM_KEY, id);
   if (recovery) localStorage.setItem(CODE_KEY + ':' + id, recovery);
 };
-export const forgetRoom = () => localStorage.removeItem(ROOM_KEY);
+export const forgetRoom = () => {
+  cache = null;
+  localStorage.removeItem(ROOM_KEY);
+};
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -79,18 +85,58 @@ export async function load(nick) {
     throw e;
   }
   const q = `room_id=eq.${rid}`;
-  const [rooms, members, rounds, posts, comments] = await Promise.all([
-    select('rooms', `select=id,code,name,owner_id,lock,owner_control&id=eq.${rid}`),
-    select('members', `${q}&select=user_id,name,avatar_path,notify,joined&order=created_at`),
-    select('rounds', `${q}&order=created_at.asc`),
-    select('posts', `${q}&order=created_at.asc`),
-    select('comments', `${q}&order=created_at.asc`),
-  ]);
+  if (!cache || cache.rid !== rid) cache = { rid, rounds: [], posts: new Map(), comments: new Map(), cursor: '', members: [], membersAt: 0 };
+  const c = cache;
+  const first = !c.rounds.length;
+  const lastId = first ? '' : c.rounds[c.rounds.length - 1].id;
+  // 한 번에 읽는다(방 1줄 안에 멤버·회차·사진·댓글을 끼워 받는다). 첫 읽기는 전체, 그 뒤에는 바뀐 것만:
+  // 가장 최근 회차 1줄 + 이번 회차 사진 + 마지막 시각 이후 댓글 + 댓글 전체 개수. 멤버는 작아서 매번 전부 받는다.
+  // 멤버 목록은 방이 커질수록 무거워서 15초에 한 번만 통째로 받고, 그 사이에는 사람 수만 본다(사람 수가 달라지면 바로 다시 받는다). 내가 이름·사진을 바꿀 때는 바로 받는다.
+  const MEMBERS = 'user_id,name,avatar_path,notify,joined';
+  const needMembers = first || Date.now() - c.membersAt > 15000;
+  const embed = `${needMembers ? `members:tvple_members(${MEMBERS})` : 'mcount:tvple_members(count)'},rounds:tvple_rounds(*),posts:tvple_posts(*),comments:tvple_comments(*),total:tvple_comments(count)`;
+  const filt = first
+    ? 'rounds.order=created_at.asc&posts.order=created_at.asc&comments.order=created_at.asc'
+    : `rounds.order=created_at.desc&rounds.limit=1&posts.round_id=eq.${lastId}&comments.created_at=gte.${c.cursor || '1970-01-01T00:00:00Z'}&comments.order=created_at.asc`;
+  const rooms = await select('rooms', `id=eq.${rid}&select=id,code,name,owner_id,lock,owner_control,${embed}${needMembers ? '&members.order=created_at' : ''}&${filt}`);
   const room = rooms[0];
   if (!room) {
     forgetRoom();
     return null;
   }
+  if (needMembers) {
+    c.members = room.members;
+    c.membersAt = Date.now();
+  } else if (room.mcount && room.mcount[0] && room.mcount[0].count !== c.members.length) {
+    c.members = await select('members', `${q}&select=${MEMBERS}&order=created_at`);
+    c.membersAt = Date.now();
+  }
+  const members = c.members;
+  const roundsIn = room.rounds;
+  const postsIn = room.posts;
+  const commentsIn = room.comments;
+  const commentTotal = room.total && room.total[0] ? room.total[0].count : null;
+  let rounds;
+  if (first) rounds = roundsIn;
+  else if (roundsIn[0] && roundsIn[0].id !== lastId) {
+    // 새 회차가 생겼다(자는 동안 발표·다음 회차가 지나갔을 수 있다): 회차와 사진을 전체로 다시 읽어 맞춘다
+    rounds = await select('rounds', `${q}&order=created_at.asc`);
+    c.posts = new Map((await select('posts', `${q}&order=created_at.asc`)).map((p) => [p.id, p])); // 읽은 뒤에 바꿔서, 중간에 끊겨도 기억이 반쯤 비지 않는다
+  } else rounds = roundsIn[0] ? [...c.rounds.slice(0, -1), roundsIn[0]] : c.rounds;
+  c.rounds = rounds;
+  for (const p of postsIn) c.posts.set(p.id, p); // 같은 id는 덮어써서 두 번 들어가지 않고, 저장 허용·댓글 허용 같은 바뀐 값도 반영된다
+  for (const m of commentsIn) c.comments.set(m.id, m);
+  // 개수가 서로 다르면(지워졌거나 빠졌다) 댓글만 전체로 다시 읽어 맞춘다. 지운 댓글은 이 길로만 사라진다.
+  if (commentTotal !== null && commentTotal !== c.comments.size) {
+    c.comments = new Map((await select('comments', `${q}&order=created_at.asc`)).map((m) => [m.id, m]));
+  }
+  // 시각 순서(같은 시각이면 id 순). 서버가 돌려주는 시각 글자는 끝자리 0이 빠질 수 있어 글자가 아니라 숫자로 비교한다
+  const byTime = (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || (a.id < b.id ? -1 : 1);
+  const posts = [...c.posts.values()].sort(byTime);
+  const comments = [...c.comments.values()].sort(byTime);
+  const last = comments.length ? comments[comments.length - 1].created_at : '';
+  // 끝 시각에서 10초 되돌려 읽는다: 늦게 확정된 댓글이 있어도 놓치지 않고, 겹친 것은 id로 걸러진다
+  c.cursor = last ? new Date(Date.parse(last) - 10000).toISOString() : '';
   const cur = rounds[rounds.length - 1];
   const avatarPaths = members.map((m) => m.avatar_path).filter(Boolean);
   const want = new Set(posts.filter((p) => p.round_id === cur.id || rounds.some((r) => r.winner_post_id === p.id)).map((p) => p.image_path));
@@ -158,7 +204,10 @@ export async function load(nick) {
 
 export const createRoom = (name, myName) => rpc('create_room', { p_name: name, p_my_name: myName });
 export const join = (code, myName) => rpc('join', { p_code: code, p_my_name: myName });
-export const updateMe = (name, notify, avatarPath = null) => rpc('update_me', { p_room: roomId(), p_name: name, p_avatar_path: avatarPath, p_notify: notify });
+const freshMembers = () => {
+  if (cache) cache.membersAt = 0;
+};
+export const updateMe = (name, notify, avatarPath = null) => (freshMembers(), rpc('update_me', { p_room: roomId(), p_name: name, p_avatar_path: avatarPath, p_notify: notify }));
 // 프로필 사진: 정사각 512px 사진을 avatar_<내 id>.jpg 로 덮어쓰고 경로를 저장한다(덮어쓰기 정책은 20261212110000 마이그레이션).
 export async function setAvatar(dataUrl) {
   if (!dataUrl) return updateMe(null, null, '');
@@ -177,8 +226,8 @@ export const updateRoomSettings = (rid, lock, ownerControl) => rpc('update_room_
 export const updatePost = (id, saveOpen, commentsOn) => rpc('update_post', { p_post: id, p_save_open: saveOpen, p_comments_on: commentsOn });
 export const addComment = (post, x, y, text, style) => rpc('add_comment', { p_post: post, p_x: x, p_y: y, p_text: text, p_style: style });
 export const deleteComment = (id) => rpc('delete_comment', { p_comment: id });
-export const transferOwner = (to) => rpc('transfer_owner', { p_room: roomId(), p_to: to });
-export const recoverOwner = (code) => rpc('recover_owner', { p_room: roomId(), p_code: code });
+export const transferOwner = (to) => (freshMembers(), rpc('transfer_owner', { p_room: roomId(), p_to: to }));
+export const recoverOwner = (code) => (freshMembers(), rpc('recover_owner', { p_room: roomId(), p_code: code }));
 export const renewRecovery = async () => {
   const c = await rpc('renew_recovery', { p_room: roomId() });
   localStorage.setItem(CODE_KEY + ':' + roomId(), c);
