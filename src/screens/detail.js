@@ -185,7 +185,7 @@ export function detail(root, { id }) {
       const dx = e.clientX - st.x;
       const dy = e.clientY - st.y;
       if (st.moved) {
-        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.2) swipe(dx < 0 ? 1 : -1);
+        if (!composer && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.2) swipe(dx < 0 ? 1 : -1); // 댓글 쓰는 중에는 옆으로 밀어도 사진이 안 넘어간다
         return;
       }
       const r = photo.getBoundingClientRect();

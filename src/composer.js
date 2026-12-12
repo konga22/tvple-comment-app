@@ -10,15 +10,18 @@ export const STYLES = [
 ];
 let lastStyle = 'arrow';
 
+let uploading = false; // 올리는 중에 다시 눌러 같은 사진이 두 번 올라가지 않게
 export function pickPhoto(after) {
+  if (uploading) return toast('사진을 올리는 중이에요. 조금만 기다려 주세요');
   const inp = document.createElement('input');
   inp.type = 'file';
   inp.accept = 'image/*';
   inp.setAttribute('capture', 'environment');
   inp.onchange = async () => {
     const f = inp.files && inp.files[0];
-    if (!f) return;
-    toast('사진 올리는 중…');
+    if (!f || uploading) return;
+    uploading = true;
+    toast('사진 올리는 중…', true); // 끝날 때까지 남는다
     try {
       const img = await cropPhoto(f);
       await addPost(img);
@@ -26,6 +29,8 @@ export function pickPhoto(after) {
       if (after) after();
     } catch (e) {
       toast(e.message || '사진을 올리지 못했어요. 다시 해 볼까요?');
+    } finally {
+      uploading = false;
     }
   };
   inp.click();
@@ -83,6 +88,7 @@ export function openComposer({ host, photo, postId, x, y, onPosted, onClose, onR
 
   // 키보드·시트가 가리면 사진을 위로 밀어 올린다(끌기 중에는 건드리지 않는다)
   const lift = () => {
+    photo.style.transition = 'none'; // 되돌린 자리를 바로 재려고(움직이는 도중 값을 재면 어긋난다)
     photo.style.transform = '';
     const vv = window.visualViewport;
     const gap = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
@@ -90,6 +96,8 @@ export function openComposer({ host, photo, postId, x, y, onPosted, onClose, onR
     const r = (pv.isConnected ? pv : dot).getBoundingClientRect();
     const dr = dot.getBoundingClientRect();
     const need = Math.max(r.bottom, dr.bottom) - (sheet.getBoundingClientRect().top - 12);
+    photo.getBoundingClientRect(); // 강제로 한 번 계산
+    photo.style.transition = '';
     photo.style.transform = need > 0 ? `translateY(${-Math.min(need, 360)}px)` : '';
   };
   const draw = (soft) => {
