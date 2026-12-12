@@ -133,3 +133,14 @@ export function iga(name) {
   if (c >= 0xac00 && c <= 0xd7a3) return (c - 0xac00) % 28 ? '이' : '가';
   return '가';
 }
+
+// 이 기기에 저장된 티비플 값(방·내 정보·익명 로그인)을 모두 지우고 첫 화면으로 다시 연다. 서버의 방·사진은 그대로 둔다.
+export function resetDevice() {
+  [localStorage, sessionStorage].forEach((st) => {
+    Object.keys(st)
+      .filter((k) => k.startsWith('tvple'))
+      .forEach((k) => st.removeItem(k));
+  });
+  location.hash = '';
+  location.reload();
+}

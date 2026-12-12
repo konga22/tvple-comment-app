@@ -370,7 +370,7 @@ export function addFakePost() {
   addPost(fakePhoto(k, data.me.name));
 }
 
-export function addComment(postId, { x, y, text, style, name }) {
+export function addComment(postId, { x, y, text, style, name, onFail }) {
   const gate = commentGate(data, data.posts.find((p) => p.id === postId));
   if (!gate.ok) return null;
   if (serverMode) {
@@ -379,7 +379,14 @@ export function addComment(postId, { x, y, text, style, name }) {
     data.comments.push(tmp);
     subs.forEach((f) => f(data));
     sv.addComment(postId, x, y, tmp.text, style)
-      .catch((e) => toastErr(e.message === 'lock' ? '내 컷을 올려야 더 달 수 있어요' : '댓글을 달지 못했어요'))
+      .catch((e) => {
+        const m = String(e.message || '');
+        const why = m.includes('lock') ? '내 컷을 올려야 더 달 수 있어요' : m.includes('too fast') ? '조금만 천천히 달아 주세요 (2초에 하나)' : m.includes('closed') ? '마감된 사진이라 달 수 없어요' : m.includes('off') ? '이 사진은 댓글을 받지 않아요' : '댓글을 달지 못했어요. 다시 눌러 주세요';
+        data.comments = data.comments.filter((c) => c.id !== tmp.id);
+        subs.forEach((f) => f(data));
+        if (onFail) onFail(why);
+        else toastErr(why);
+      })
       .finally(() => pull());
     return tmp;
   }

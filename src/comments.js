@@ -11,6 +11,24 @@ export function visibleComments(postId, level) {
   return all.slice(level === 'five' ? -5 : -MAX);
 }
 
+// 말풍선 하나를 사진(W×H) 안에 놓는다. 가장자리에서는 안쪽으로 접힌다. 화살표는 꼬리 끝이 (x, y)를 가리킨다.
+export function placeCm(el, style, x, y, W, H) {
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const px = x * W;
+  const py = y * H;
+  let left = clamp(px - w / 2, 6, Math.max(6, W - 6 - w));
+  let top;
+  if (style === 'arrow') {
+    top = clamp(py - h - 8, 4, Math.max(4, H - h - 12));
+    el.style.setProperty('--tail', `${clamp(px - left, 12, w - 12)}px`);
+  } else {
+    top = clamp(py - h / 2, 4, Math.max(4, H - h - 4));
+  }
+  el.style.left = `${left}px`;
+  el.style.top = `${top}px`;
+}
+
 // opts: { level, intro, popId }
 export function drawComments(layer, postId, opts = {}) {
   const { level = 'all', intro = false, popId = null } = opts;
@@ -29,22 +47,9 @@ export function drawComments(layer, postId, opts = {}) {
     el.innerHTML = `<span class="cm__in"><span class="cm__t"><span class="cm__n">${esc(c.name)}</span>${esc(c.text)}</span></span>`;
     layer.appendChild(el);
 
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
+    placeCm(el, c.style, c.x, c.y, W, H);
     const px = c.x * W;
     const py = c.y * H;
-    let left;
-    let top;
-    if (c.style === 'arrow') {
-      left = clamp(px - w / 2, 6, Math.max(6, W - 6 - w));
-      top = clamp(py - h - 8, 4, Math.max(4, H - h - 12));
-      el.style.setProperty('--tail', `${clamp(px - left, 12, w - 12)}px`);
-    } else {
-      left = clamp(px - w / 2, 6, Math.max(6, W - 6 - w));
-      top = clamp(py - h / 2, 4, Math.max(4, H - h - 4));
-    }
-    el.style.left = `${left}px`;
-    el.style.top = `${top}px`;
 
     if (popId && c.id === popId) {
       if (!calm) {

@@ -93,6 +93,15 @@ img { display: block; }
 @keyframes cm-pop-other { from { transform: translateY(-3px) scale(1.15); } to { transform: none; } }
 .ring { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid var(--accent); pointer-events: none; animation: ring 0.2s ease-out both; z-index: 1; }
 @keyframes ring { from { transform: scale(0.25); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+.cm--preview { z-index: 4; opacity: 0.92; cursor: grab; touch-action: none; transition: none; }
+.cm--preview.is-soft { transition: left 0.14s ease-out, top 0.14s ease-out; }
+.cm--preview .cm__t { outline: 2px dashed rgba(21, 22, 26, 0.55); outline-offset: -3px; }
+.cm--preview.cm--barrage .cm__t, .cm--preview.cm--stamp .cm__t { outline: none; }
+.cm--preview.cm--stamp .cm__t { border-style: dashed; }
+.cm--preview.is-empty .cm__t { opacity: 0.75; font-weight: 600; }
+.cm--preview.is-drag .cm__in { transform: scale(1.07); filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45)); }
+.cm--preview .cm__in { transition: transform 0.12s ease-out, filter 0.12s ease-out; }
+.photo { transition: transform 0.18s ease-out; }
 .dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--accent); z-index: 3; pointer-events: none; }
 .crown { position: absolute; left: 12px; top: 12px; width: 44px; height: 44px; z-index: 4; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5)); }
 .crown path { fill: var(--accent); }

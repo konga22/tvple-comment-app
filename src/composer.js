@@ -1,6 +1,7 @@
 // 사진을 눌렀을 때 올라오는 댓글 입력 시트, 잠금 안내 시트, 사진 올리기.
 import { get, addComment, addPost, saveFailed } from './store.js';
-import { esc, toast, cropPhoto, vibrate } from './util.js';
+import { esc, toast, cropPhoto, vibrate, clamp } from './util.js';
+import { placeCm } from './comments.js';
 
 export const STYLES = [
   ['arrow', '화살표'],
@@ -36,24 +37,27 @@ function remove(sheet) {
 
 export function closeSheets(host) {
   host.querySelectorAll('.sheet').forEach(remove);
-  host.querySelectorAll('.dot').forEach(remove);
+  host.querySelectorAll('.dot, .cm--preview').forEach(remove);
+  host.querySelectorAll('.photo').forEach((p) => (p.style.transform = ''));
 }
 
-// 입력 시트. 돌려주는 객체로 점을 옮기거나 닫을 수 있다.
-export function openComposer({ host, photo, postId, x, y, onPosted, onClose }) {
+// 입력 시트 + 사진 위 미리보기 말풍선. 글자를 치면 말풍선에 바로 보이고, 말풍선을 끌어 위치를 옮긴다. '달기'를 눌러야 저장된다.
+// 돌려주는 객체로 위치를 옮기거나 닫을 수 있다.
+export function openComposer({ host, photo, postId, x, y, onPosted, onClose, onReopen, init }) {
   closeSheets(host);
   const d = get();
   const dot = document.createElement('div');
   dot.className = 'dot';
   photo.appendChild(dot);
+  const pv = document.createElement('div');
+  pv.className = 'cm cm--preview is-mine';
+  pv.innerHTML = '<span class="cm__in"><span class="cm__t"></span></span>';
+  photo.appendChild(pv);
+  const pvText = pv.querySelector('.cm__t');
   const pos = { x, y };
-  const place = () => {
-    dot.style.left = `${pos.x * 100}%`;
-    dot.style.top = `${pos.y * 100}%`;
-  };
-  place();
+  let style = (init && init.style) || lastStyle;
+  const size = () => ({ W: photo.clientWidth, H: photo.clientHeight });
 
-  let style = lastStyle;
   const sheet = document.createElement('div');
   sheet.className = 'sheet';
   sheet.innerHTML = `
@@ -72,29 +76,113 @@ export function openComposer({ host, photo, postId, x, y, onPosted, onClose }) {
   const text = sheet.querySelector('[data-text]');
   const nick = sheet.querySelector('.field--nick');
   const post = sheet.querySelector('[data-post]');
-  setTimeout(() => text.focus({ preventScroll: true }), 30);
+  if (init && init.text) {
+    text.value = init.text;
+    post.disabled = false;
+  }
 
-  const close = () => {
+  // 키보드·시트가 가리면 사진을 위로 밀어 올린다(끌기 중에는 건드리지 않는다)
+  const lift = () => {
+    photo.style.transform = '';
+    const vv = window.visualViewport;
+    const gap = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+    sheet.style.transform = gap ? `translateY(${-gap}px)` : '';
+    const r = (pv.isConnected ? pv : dot).getBoundingClientRect();
+    const dr = dot.getBoundingClientRect();
+    const need = Math.max(r.bottom, dr.bottom) - (sheet.getBoundingClientRect().top - 12);
+    photo.style.transform = need > 0 ? `translateY(${-Math.min(need, 360)}px)` : '';
+  };
+  const draw = (soft) => {
+    pv.className = `cm cm--${style} cm--preview is-mine${text.value.trim() ? '' : ' is-empty'}${soft ? ' is-soft' : ''}${dragging ? ' is-drag' : ''}`;
+    pvText.textContent = text.value.trim() || '여기에 달려요';
+    const { W, H } = size();
+    placeCm(pv, style, pos.x, pos.y, W, H);
+    dot.style.left = `${pos.x * 100}%`;
+    dot.style.top = `${pos.y * 100}%`;
+  };
+  let dragging = false;
+  draw(false);
+  requestAnimationFrame(lift);
+  setTimeout(() => text.focus({ preventScroll: true }), 30);
+  const vv = window.visualViewport;
+  if (vv) vv.addEventListener('resize', lift);
+
+  // 말풍선 끌기: 잡은 자리와 지점의 차이를 유지한 채 사진 안에서만 움직인다
+  pv.style.touchAction = 'none';
+  let grab = null;
+  const stop = (e) => e.stopPropagation(); // 사진의 넘기기·탭 처리로 새지 않게
+  pv.addEventListener('pointerdown', (e) => {
+    stop(e);
+    const r = photo.getBoundingClientRect();
+    grab = { dx: pos.x * r.width - (e.clientX - r.left), dy: pos.y * r.height - (e.clientY - r.top) };
+    dragging = true;
+    pv.setPointerCapture(e.pointerId);
+    draw(false);
+    vibrate(5);
+  });
+  pv.addEventListener('pointermove', (e) => {
+    stop(e);
+    if (!grab) return;
+    const r = photo.getBoundingClientRect();
+    pos.x = clamp((e.clientX - r.left + grab.dx) / r.width, 0, 1);
+    pos.y = clamp((e.clientY - r.top + grab.dy) / r.height, 0, 1);
+    draw(false);
+  });
+  const end = (e) => {
+    stop(e);
+    if (!grab) return;
+    grab = null;
+    dragging = false;
+    draw(false);
+    lift();
+  };
+  pv.addEventListener('pointerup', end);
+  pv.addEventListener('pointercancel', end);
+  pv.addEventListener('click', stop);
+
+  const cleanup = () => {
     sheet.remove();
     dot.remove();
+    pv.remove();
+    photo.style.transform = '';
+    if (vv) vv.removeEventListener('resize', lift);
+  };
+  const close = () => {
+    cleanup();
     if (onClose) onClose();
   };
   let sent = false; // 연타로 같은 댓글이 두 번 가지 않게
   const submit = () => {
     if (sent || !text.value.trim()) return;
     sent = true;
-    const c = addComment(postId, { x: pos.x, y: pos.y, text: text.value, style, name: nick.value });
+    const snap = { text: text.value, style, name: nick.value, x: pos.x, y: pos.y };
+    const c = addComment(postId, {
+      x: pos.x,
+      y: pos.y,
+      text: snap.text,
+      style,
+      name: nick.value,
+      onFail: (why) => {
+        // 서버가 거절하면 같은 자리·같은 글로 다시 열어 이유를 알려 준다
+        toast(why);
+        const again = openComposer({ host, photo, postId, x: snap.x, y: snap.y, onPosted, onClose, onReopen, init: { text: snap.text, style: snap.style } });
+        if (onReopen) onReopen(again);
+      },
+    });
     if (!c) {
       sent = false;
       toast('지금은 댓글을 달 수 없어요');
       return;
     }
     vibrate(10);
-    sheet.remove();
-    dot.remove();
+    cleanup(); // 바로 이어서 그 자리에 진짜 댓글이 톡 뜬다(onPosted → 다시 그리기)
     onPosted(c);
   };
-  text.addEventListener('input', () => (post.disabled = !text.value.trim()));
+  text.addEventListener('input', () => {
+    post.disabled = !text.value.trim();
+    draw(false);
+    lift();
+  });
   text.addEventListener('keydown', (e) => e.key === 'Enter' && submit());
   post.addEventListener('click', submit);
   sheet.querySelector('[data-cancel]').addEventListener('click', close);
@@ -102,13 +190,15 @@ export function openComposer({ host, photo, postId, x, y, onPosted, onClose }) {
     b.addEventListener('click', () => {
       style = lastStyle = b.dataset.style;
       sheet.querySelectorAll('.chip').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+      draw(false);
     })
   );
   return {
     move(nx, ny) {
       pos.x = nx;
       pos.y = ny;
-      place();
+      draw(true);
+      lift();
     },
     close,
   };

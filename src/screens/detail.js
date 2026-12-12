@@ -223,6 +223,7 @@ export function detail(root, { id }) {
       x,
       y,
       onClose: () => (composer = null),
+      onReopen: (c) => (composer = c),
       onPosted: (c) => {
         composer = null;
         if (level === 'hidden') level = 'all';
