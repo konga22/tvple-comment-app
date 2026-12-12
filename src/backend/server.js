@@ -70,9 +70,13 @@ export async function load(nick) {
   const uid = await signIn();
   try {
     await rpc('advance', { p_room: rid });
-  } catch {
-    forgetRoom();
-    return null;
+  } catch (e) {
+    // 방을 잊는 것은 서버가 '이 방의 멤버가 아님'이라고 분명히 말할 때만. 망이 느리거나 끊겼거나 서버가 잠깐 아픈 것이면 방 번호를 그대로 두고 다시 읽게 한다.
+    if (/not a member/i.test(String(e && e.message))) {
+      forgetRoom();
+      return null;
+    }
+    throw e;
   }
   const q = `room_id=eq.${rid}`;
   const [rooms, members, rounds, posts, comments] = await Promise.all([

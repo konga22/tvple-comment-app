@@ -66,6 +66,8 @@ export function tick() {
 // ----- 서버 방식 -----
 let pulling = false;
 // 시험 도구(tools/devices.html, ?harness=1)가 '서버에서 읽은 시각'을 알 수 있게 하는 훅. 평소에는 비어 있다.
+let loaded = false; // 서버에서 방을 한 번이라도 읽었나(못 읽었으면 자리 채움 데이터가 보이면 안 된다)
+export const hasLoaded = () => loaded;
 export let onPulled = null;
 export const setOnPulled = (f) => (onPulled = f);
 export async function pull() {
@@ -73,6 +75,7 @@ export async function pull() {
   pulling = true;
   try {
     const s = await sv.load(data?.me?.name || randomNick());
+    loaded = true;
     if (s) {
       // 서버에서 읽은 내용이 그대로면 화면을 다시 그리지 않는다(입력 중 포커스·글자·깜빡임 보호)
       const sig = JSON.stringify(s);
@@ -90,10 +93,13 @@ export async function pull() {
   }
 }
 export const hasRoom = () => !serverMode || !!sv.roomId();
+let inited = false;
 export async function initServer() {
   if (!serverMode) return;
-  data = seed(); // 방이 없을 때 화면이 깨지지 않게 하는 빈 자리. 실제 화면은 방 만들기·초대로 간다.
+  if (!inited) data = seed(); // 방이 없을 때 화면이 깨지지 않게 하는 빈 자리. 실제 화면은 방 만들기·초대로 간다.
   await pull();
+  if (inited) return; // 다시 시도로 또 불렀을 때 주기 읽기·리스너를 두 번 달지 않는다
+  inited = true;
   schedule();
   // 화면이 다시 보이면(앱 전환·잠금 해제) 바로 한 번 읽는다
   document.addEventListener('visibilitychange', () => {

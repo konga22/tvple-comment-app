@@ -3,7 +3,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/screens.css';
 import { route, start, go } from './router.js';
-import { get, subscribe, serverMode, hasRoom, initServer, tick, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll, demoOn, demoAnnounce, demoReset } from './store.js';
+import { get, subscribe, serverMode, hasRoom, hasLoaded, initServer, tick, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll, demoOn, demoAnnounce, demoReset } from './store.js';
 import { resetDevice } from './util.js';
 import { home } from './screens/home.js';
 import { detail } from './screens/detail.js';
@@ -28,12 +28,20 @@ route('/past', past);
 // 방을 열 때 한 번 시각을 계산한다 (서버 작업 없이)
 update(() => {});
 setInterval(tick, 1000);
-(async () => {
+const boot = async () => {
   await initServer(); // 서버 방식이면 로그인하고 내 방을 읽는다
+  // 내 방은 있는데 망 때문에 못 읽었으면 방을 잊지 않고 다시 시도 화면을 보인다(자리 채움 시험 데이터를 보이면 안 된다)
+  if (serverMode && hasRoom() && !hasLoaded() && !/^#\/(new|i\/)/.test(location.hash)) {
+    const app = document.getElementById('app');
+    app.innerHTML = '<section class="screen"><div class="scroll"><div class="empty"><p style="margin:0 0 var(--s4)">인터넷이 느리거나 끊겼어요. 내 방은 그대로 있어요. 연결을 확인하고 다시 눌러 주세요.</p><button class="btn" data-retry>다시 시도</button></div></div></section>';
+    app.querySelector('[data-retry]').addEventListener('click', boot);
+    return;
+  }
   // 서버 방식인데 방이 없으면 방 만들기로 보낸다(초대 링크와 방 만들기는 그대로 연다)
   if (serverMode && !hasRoom() && !/^#\/(new|i\/)/.test(location.hash)) location.hash = '#/new';
   start(document.getElementById('app'));
-})();
+};
+boot();
 
 // 두 폰 화면(src/duo.js) 안에서 열렸을 때: 방 코드와 내 id를 맨 위 창에 알려 준다(초대 버튼·머리줄용). 맨 위 창 출처를 알 때만 보낸다.
 if (window.top !== window) {
