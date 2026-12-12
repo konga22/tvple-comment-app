@@ -182,6 +182,7 @@ export async function openCardView(host, post) {
     <div class="small" data-loading style="margin:auto">카드를 만드는 중…</div>`;
   host.appendChild(view);
   $('[data-close]', view).addEventListener('click', () => view.remove());
+  addEventListener('hashchange', () => view.remove(), { once: true }); // 뒤로 가기·화면 이동 때 카드가 남지 않게
 
   try {
     const cv = await renderCard(post);
@@ -197,16 +198,14 @@ export async function openCardView(host, post) {
     hint.style.margin = '0';
     hint.textContent = '이미지를 길게 눌러도 저장돼요';
     view.appendChild(hint);
-    const btn = document.createElement('button');
-    btn.className = 'btn';
-    btn.textContent = '이미지 저장하기';
-    view.appendChild(btn);
-
-    const copied = await copyText(link);
-    if (copied) toast('인스타 링크 스티커용 주소를 복사했어요');
+    const row = document.createElement('div');
+    row.className = 'cardview__btns';
+    row.innerHTML = '<button class="btn" data-card-save>저장</button><button class="btn is-quiet" data-card-share>공유</button>';
+    view.appendChild(row);
 
     // 카톡·인스타 같은 인앱 브라우저는 다운로드·공유가 막히는 일이 많다. 그때는 완성 이미지를 크게 띄우고 길게 눌러 저장하게 한다.
     const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+    const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     const showFull = () => {
       const f = document.createElement('div');
       f.className = 'savefull';
@@ -214,11 +213,42 @@ export async function openCardView(host, post) {
       view.appendChild(f);
       $('[data-x]', f).addEventListener('click', () => f.remove());
     };
-    btn.addEventListener('click', async () => {
+    const download = () => {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'tvple-card.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    };
+    const fileOf = async () => new File([await new Promise((r) => cv.toBlob(r, 'image/png'))], 'tvple-card.png', { type: 'image/png' });
+    // 폰: 공유 창에 이미지 파일만 올려 '이미지 저장'으로 사진첩에 넣게 한다. PC: 내려받기.
+    $('[data-card-save]', view).addEventListener('click', async () => {
       if (inApp) return showFull();
-      const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
-      const file = new File([blob], 'tvple-card.png', { type: 'image/png' });
+      if (phone) {
+        try {
+          const file = await fileOf();
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file] });
+            return;
+          }
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+        return showFull();
+      }
+      download();
+      toast('이미지를 내려받았어요');
+    });
+    // 공유: 이미지 + 초대 링크
+    $('[data-card-share]', view).addEventListener('click', async () => {
+      if (inApp) {
+        const ok = await copyText(link);
+        if (ok) toast('초대 주소를 복사했어요. 이미지는 저장을 눌러 주세요');
+        return;
+      }
       try {
+        const file = await fileOf();
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({ files: [file], text: link });
           return;
@@ -226,14 +256,9 @@ export async function openCardView(host, post) {
       } catch (e) {
         if (e && e.name === 'AbortError') return;
       }
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'tvple-card.png';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      toast('저장 창이 안 뜨면 이미지를 길게 눌러 주세요');
-      setTimeout(() => { if (!document.hidden) hint.textContent = '저장이 안 되면 이 이미지를 길게 눌러 저장하세요'; }, 1500);
+      const ok = await copyText(link);
+      download();
+      toast(ok ? '이미지를 내려받고 초대 주소를 복사했어요' : '이미지를 내려받았어요');
     });
   } catch (e) {
     const l = $('[data-loading]', view);
