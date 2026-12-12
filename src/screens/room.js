@@ -67,7 +67,7 @@ export function ownerCode(root) {
   root.innerHTML = `
     <section class="screen">
       <div class="scroll">
-        <div class="form" style="padding-top:var(--s7)">
+        <div class="form form--center">
           <h1 class="h1">방장 복구 코드</h1>
           <p class="small" style="margin:0">폰을 바꾸거나 브라우저를 지우면 방장 자격을 잃을 수 있어요. 그때 이 4자리 코드를 넣으면 방장을 되찾아요. 적어 두세요. 내 설정에서 다시 볼 수 있어요.</p>
           <div class="bigcode" aria-label="방장 복구 코드">${esc(d.room.recoveryCode)}</div>

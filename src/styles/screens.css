@@ -59,7 +59,7 @@
 .linkline { text-align: center; word-break: break-all; padding: 0 var(--s4); }
 
 /* ---- 초대 링크 첫 화면 ---- */
-.invite__head { flex: none; padding: var(--s6, 32px) var(--s4) var(--s2); display: flex; flex-direction: column; gap: 2px; }
+.invite__head { flex: none; padding: var(--s4) var(--s4) var(--s2); display: flex; flex-direction: column; gap: 2px; }
 .invite__head p { margin: 0; }
 .invite__head .h1 { font-size: 20px; }
 .invite__prompt { font-size: 20px; font-weight: 800; line-height: 1.3; }
@@ -96,6 +96,8 @@
 .mrow .link { font-size: var(--fs-small); }
 .profile { display: flex; align-items: center; gap: var(--s4); }
 .profile .link { padding-left: 0; padding-right: 0; }
+.scroll:has(> .form--center) { display: flex; }
+.form--center { margin: auto 0; padding-bottom: var(--s7); }
 .bigcode { font-size: 56px; font-weight: 800; letter-spacing: 0.2em; text-align: center; padding: var(--s5) 0; }
 .coderow { display: flex; gap: var(--s2); }
 .coderow .field { flex: 1; }
