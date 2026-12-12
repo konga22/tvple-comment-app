@@ -41,6 +41,7 @@ css.textContent = `
   .bar { display: flex; gap: 16px; align-items: center; color: #9a9ca3; min-height: 36px; }
   .bar button { font: inherit; font-weight: 800; background: #ffca28; color: #15161a; border-radius: 10px; padding: 9px 14px; cursor: pointer; }
   .bar button:disabled { background: #2b2d35; color: #9a9ca3; cursor: default; }
+  .bar button.ghost { background: #1f2026; color: #f4f4f2; }
   .bar a { color: #9a9ca3; text-decoration: underline; text-underline-offset: 3px; }
 `;
 document.head.appendChild(css);
@@ -101,7 +102,19 @@ hint.textContent = '왼쪽 폰에서 방을 만들면 눌러져요';
 const single = document.createElement('a');
 single.href = '/?single=1';
 single.textContent = '폰 한 대로 보기';
-bar.append(btn, hint, single);
+const reset = document.createElement('button');
+reset.className = 'ghost';
+reset.textContent = '두 폰 다 처음으로';
+bar.append(btn, reset, hint, single);
+// 두 폰 다 처음으로: 각 iframe 안에서 그 출처의 저장값을 지우고 첫 화면으로 다시 열게 한다(오른쪽은 다른 출처라 안에서 지워야 한다)
+reset.addEventListener('click', () => {
+  if (!confirm('두 폰 모두 이 기기의 방·내 정보·로그인을 지우고 처음 화면으로 돌아가요. 서버의 방과 사진은 그대로예요. 계속할까요?')) return;
+  Object.values(phones).forEach((p) => p.iframe.contentWindow.postMessage({ source: 'tvple-parent', cmd: 'reset' }, p.origin));
+  room.code = null;
+  btn.disabled = true;
+  hint.textContent = '두 폰을 처음 화면으로 돌렸어요. 왼쪽에서 방을 만들면 초대 버튼이 켜져요';
+  Object.values(phones).forEach((p) => (p.wrap.querySelector('[data-uid]').textContent = '----'));
+});
 btn.addEventListener('click', () => {
   if (!room.code) return;
   const r = phones.right;

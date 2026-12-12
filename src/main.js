@@ -4,6 +4,7 @@ import './styles/base.css';
 import './styles/screens.css';
 import { route, start, go } from './router.js';
 import { get, subscribe, serverMode, hasRoom, initServer, tick, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll, demoOn, demoAnnounce, demoReset } from './store.js';
+import { resetDevice } from './util.js';
 import { home } from './screens/home.js';
 import { detail } from './screens/detail.js';
 import { newRoom, settings, ownerCode } from './screens/room.js';
@@ -36,6 +37,10 @@ setInterval(tick, 1000);
 
 // 두 폰 화면(src/duo.js) 안에서 열렸을 때: 방 코드와 내 id를 맨 위 창에 알려 준다(초대 버튼·머리줄용). 맨 위 창 출처를 알 때만 보낸다.
 if (window.top !== window) {
+  // 두 폰 화면의 '두 폰 다 처음으로': 부모가 시키면 이 기기 저장값을 지우고 첫 화면으로 다시 연다
+  window.addEventListener('message', (e) => {
+    if (e.source === parent && e.origin === ((location.ancestorOrigins && location.ancestorOrigins[0]) || '') && e.data && e.data.source === 'tvple-parent' && e.data.cmd === 'reset') resetDevice();
+  });
   const top = (location.ancestorOrigins && location.ancestorOrigins[0]) || '';
   if (top) {
     const tell = () => {

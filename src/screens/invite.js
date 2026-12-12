@@ -139,6 +139,7 @@ function inviteView(root) {
       x,
       y,
       onClose: () => (composer = null),
+      onReopen: (c) => (composer = c),
       onPosted: (c) => {
         composer = null;
         commented = true;
