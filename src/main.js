@@ -3,7 +3,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/screens.css';
 import { route, start, go } from './router.js';
-import { get, serverMode, hasRoom, initServer, tick, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll, demoOn, demoAnnounce, demoReset } from './store.js';
+import { get, subscribe, serverMode, hasRoom, initServer, tick, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll, demoOn, demoAnnounce, demoReset } from './store.js';
 import { home } from './screens/home.js';
 import { detail } from './screens/detail.js';
 import { newRoom, settings, ownerCode } from './screens/room.js';
@@ -33,6 +33,19 @@ setInterval(tick, 1000);
   if (serverMode && !hasRoom() && !/^#\/(new|i\/)/.test(location.hash)) location.hash = '#/new';
   start(document.getElementById('app'));
 })();
+
+// 두 폰 화면(src/duo.js) 안에서 열렸을 때: 방 코드와 내 id를 맨 위 창에 알려 준다(초대 버튼·머리줄용). 맨 위 창 출처를 알 때만 보낸다.
+if (window.top !== window) {
+  const top = (location.ancestorOrigins && location.ancestorOrigins[0]) || '';
+  if (top) {
+    const tell = () => {
+      const d = get();
+      parent.postMessage({ source: 'tvple-app', uid: d.me.id, code: hasRoom() ? d.room.code : null }, top);
+    };
+    subscribe(tell);
+    tell();
+  }
+}
 
 // 여러 폰 동시 접속 시험(tools/devices.html)에서만: 개발 서버 + 주소에 ?harness=1 일 때 부모 창과 메시지를 주고받는다. 배포 빌드에는 들어가지 않는다.
 if (import.meta.env.DEV && new URLSearchParams(location.search).get('harness') === '1') import('./harness.js');
