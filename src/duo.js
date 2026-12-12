@@ -45,7 +45,7 @@ css.textContent = `
   .bar a { color: #9a9ca3; text-decoration: underline; text-underline-offset: 3px; }
 `;
 document.head.appendChild(css);
-document.title = '티비플 (폰 두 대)';
+document.title = '핀핀 (폰 두 대)';
 document.body.innerHTML = '<div id="duo"><div class="row" id="row"></div><div class="bar" id="bar"></div></div>';
 
 const phones = {};

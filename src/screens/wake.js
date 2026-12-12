@@ -84,7 +84,7 @@ export function wakeScreen(root) {
     const text = `${d.me.name}: "${d.round.prompt}"`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: '티비플', text, url });
+        await navigator.share({ title: '핀핀', text, url });
         return;
       }
     } catch (e) {

@@ -38,7 +38,7 @@ function roundRect(c, x, y, w, h, r) {
 export async function renderCard(post) {
   const d = get();
   await Promise.all(
-    ['500', '700', '800'].map((w) => document.fonts.load(`${w} 40px Pretendard`, '티비플 뭐해? 가나다라 1등 0123456789'))
+    ['500', '700', '800'].map((w) => document.fonts.load(`${w} 40px Pretendard`, '핀핀 뭐해? 가나다라 1등 0123456789'))
   ).catch(() => {});
   const img = await loadImage(post.img);
   const cv = document.createElement('canvas');
@@ -143,7 +143,7 @@ export async function renderCard(post) {
   c.textBaseline = 'alphabetic';
   c.fillStyle = '#ffca28';
   c.font = `800 56px ${FONT}`;
-  c.fillText('티비플', PX, 1752);
+  c.fillText('핀핀', PX, 1752);
   c.fillStyle = '#f4f4f2';
   c.font = `500 36px ${FONT}`;
   c.fillText(shortLink(d), PX, 1804);
