@@ -13,16 +13,23 @@ export function invite(root, { code }) {
     // 서버 방식: 링크를 열면 가입 없이 바로 방에 들어가고(익명 로그인), 그 방의 사진을 읽는다.
     let off = null;
     let gone = false;
-    root.innerHTML = '<p class="empty">방에 들어가는 중…</p>';
-    joinByCode(code)
-      .then(() => {
-        if (gone) return;
-        root.innerHTML = '';
-        off = inviteView(root);
-      })
-      .catch(() => {
-        root.innerHTML = '<p class="empty">이 방을 찾지 못했어요. 링크를 다시 확인해 주세요.</p>';
-      });
+    const enter = () => {
+      root.innerHTML = '<p class="empty">방에 들어가는 중…</p>';
+      joinByCode(code)
+        .then(() => {
+          if (gone) return;
+          root.innerHTML = '';
+          off = inviteView(root);
+        })
+        .catch((e) => {
+          if (gone) return;
+          // 망이 끊긴 것과 링크가 틀린 것을 나눠 알리고, 다시 눌러 볼 수 있게 한다
+          const net = /인터넷|서버 오류|failed|network/i.test(String(e && e.message)) || navigator.onLine === false;
+          root.innerHTML = `<div class="empty"><p style="margin:0 0 var(--s4)">${net ? '인터넷이 느리거나 끊겼어요. 연결을 확인하고 다시 눌러 주세요.' : '이 방을 찾지 못했어요. 링크를 다시 확인해 주세요.'}</p><button class="btn" data-retry>다시 들어가기</button></div>`;
+          root.querySelector('[data-retry]').addEventListener('click', enter);
+        });
+    };
+    enter();
     return () => {
       gone = true;
       if (off) off();

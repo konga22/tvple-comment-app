@@ -12,12 +12,24 @@ try {
   session = null;
 }
 
+export const NET_MSG = '인터넷이 느리거나 끊겼어요. 잠시 뒤 다시 눌러 주세요';
 const base = { apikey: KEY, 'Content-Type': 'application/json' };
 
 async function call(path, init = {}, auth = true) {
   const headers = { ...base, ...(auth && session ? { Authorization: `Bearer ${session.access_token}` } : {}), ...(init.headers || {}) };
-  const res = await fetch(`${URL_}${path}`, { ...init, headers });
-  const text = await res.text();
+  // 느린 망·끊긴 망에서 영원히 기다리지 않게 25초에서 끊고, 읽기 쉬운 말로 알린다
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 25000);
+  let res;
+  let text;
+  try {
+    res = await fetch(`${URL_}${path}`, { ...init, headers, signal: ac.signal });
+    text = await res.text();
+  } catch {
+    throw new Error(NET_MSG);
+  } finally {
+    clearTimeout(timer);
+  }
   const body = text ? JSON.parse(text) : null;
   if (!res.ok) throw new Error(body?.message || body?.msg || `서버 오류 ${res.status}`);
   return body;

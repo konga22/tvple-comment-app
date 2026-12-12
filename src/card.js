@@ -262,7 +262,17 @@ export async function openCardView(host, post) {
     });
   } catch (e) {
     const l = $('[data-loading]', view);
-    if (l) l.textContent = e.message || '카드를 만들지 못했어요. 다시 해 볼까요?';
+    if (l) {
+      l.textContent = e.message || '카드를 만들지 못했어요. 다시 해 볼까요?';
+      const r = document.createElement('button');
+      r.className = 'btn';
+      r.textContent = '다시 만들기';
+      r.addEventListener('click', () => {
+        view.remove();
+        openCardView(host, post);
+      });
+      view.appendChild(r);
+    }
   }
 }
 

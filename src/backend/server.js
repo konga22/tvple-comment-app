@@ -1,6 +1,6 @@
 // 서버 방식(Supabase): 화면이 쓰는 상태 모양(room/round/posts/comments/me)을 서버 표에서 만들어 준다.
 // 쓰기는 모두 tvple_ 함수(rpc)로만 한다. 규칙(잠금·방장·호스트)은 서버가 한 번 더 확인한다.
-import { enabled, signIn, rpc, select } from './supabase.js';
+import { enabled, signIn, rpc, select, NET_MSG } from './supabase.js';
 export { enabled };
 
 const ROOM_KEY = 'tvple-sb-room';
@@ -39,11 +39,21 @@ async function signed(paths) {
 
 async function upload(path, dataUrl, upsert = false) {
   const blob = await (await fetch(dataUrl)).blob();
-  const res = await fetch(`${URL_}/storage/v1/object/tvple-photos/${path}`, {
-    method: 'POST',
-    headers: { apikey: KEY, Authorization: `Bearer ${token()}`, 'Content-Type': 'image/jpeg', ...(upsert ? { 'x-upsert': 'true' } : {}) },
-    body: blob,
-  });
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 90000); // 사진은 느린 망에서 오래 걸리니 90초
+  let res;
+  try {
+    res = await fetch(`${URL_}/storage/v1/object/tvple-photos/${path}`, {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: `Bearer ${token()}`, 'Content-Type': 'image/jpeg', ...(upsert ? { 'x-upsert': 'true' } : {}) },
+      body: blob,
+      signal: ac.signal,
+    });
+  } catch {
+    throw new Error(NET_MSG);
+  } finally {
+    clearTimeout(timer);
+  }
   if (!res.ok && res.status !== 409 && res.status !== 400) throw new Error('사진을 올리지 못했어요');
   if (res.status === 400) {
     const b = await res.json().catch(() => ({}));

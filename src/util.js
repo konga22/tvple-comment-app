@@ -18,7 +18,13 @@ export function vibrate(ms) {
 }
 
 let toastTimer;
-export function toast(msg) {
+export function toastOff() {
+  clearTimeout(toastTimer);
+  document.querySelector('#phone .toast')?.classList.remove('is-on');
+}
+
+// keep: true면 직접 끄기 전까지 남는다(올리는 중 같은 진행 표시)
+export function toast(msg, keep = false) {
   const host = document.getElementById('phone');
   let el = host.querySelector('.toast');
   if (!el) {
@@ -30,7 +36,7 @@ export function toast(msg) {
   el.textContent = msg;
   el.classList.add('is-on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('is-on'), 2400);
+  if (!keep) toastTimer = setTimeout(() => el.classList.remove('is-on'), 2400);
 }
 
 export function fmtDur(ms) {
