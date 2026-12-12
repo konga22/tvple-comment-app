@@ -56,7 +56,7 @@ export function mySettings(root) {
             <div class="form__group">
               <h2>처음 화면으로 돌리기</h2>
               <p class="small" style="margin:0">이 기기에 저장된 방·내 정보·로그인을 지우고 첫 화면으로 가요. 서버에 있는 방과 사진은 지워지지 않아요. 방장이면 복구 코드를 적어 두세요.</p>
-              <button class="btn" data-reset-device style="margin-top:var(--s2)">처음 화면으로 돌리기</button>
+              <button class="btn is-quiet" data-reset-device style="margin-top:var(--s2)">처음 화면으로 돌리기</button>
             </div>
             <div class="form__group">
               <h2>시연 도구</h2>

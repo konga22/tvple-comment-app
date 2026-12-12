@@ -17,7 +17,7 @@ export function home(root) {
     const posted = iPosted(d);
 
     let promptHtml;
-    if (r.status === 'idle') promptHtml = `<p class="home__prompt is-empty">아직 방이 안 깨었어요</p>`;
+    if (r.status === 'idle') promptHtml = `<p class="home__prompt is-empty">아직 방이 잠들어 있어요</p>`;
     else promptHtml = `<p class="home__prompt">"${esc(r.prompt)}"</p>${r.topic ? `<p class="home__topic">오늘의 주제 · ${esc(r.topic)}</p>` : ''}`;
 
     let action;
@@ -55,7 +55,7 @@ export function home(root) {
           <div class="home__count" data-count>${esc(countdownText(d))}</div>
         </header>
         <div class="scroll">
-          ${posts.length ? `<div class="grid">${tiles}</div>` : `<p class="empty">${open ? '아직 올라온 사진이 없어요. 첫 컷의 주인공이 되어 보세요.' : '방이 깨면 사진이 여기에 모여요.'}</p>`}
+          ${posts.length ? `<div class="grid">${tiles}</div>` : `<p class="empty">${open ? '아직 올라온 사진이 없어요. 첫 컷의 주인공이 되어 보세요.' : '방이 깨어나면 오늘 올라온 사진이 여기에 모여요.'}</p>`}
         </div>
         <footer class="dock">${action}</footer>
       </section>`;
