@@ -94,11 +94,21 @@ img { display: block; }
 .cm.is-mine .cm__n { display: none; }
 
 .cm.is-in .cm__in { animation: cm-soft 0.22s ease both; }
-.cm.is-pop-me .cm__in { animation: cm-pop 0.12s var(--pop-ease) both; }
-.cm.is-pop-other .cm__in { animation: cm-pop-other 0.12s var(--pop-ease) both; }
+.cm.is-pop-me .cm__in { animation: cm-pop 0.12s linear both; }
+.cm.is-pop-other .cm__in { animation: cm-pop-other 0.12s linear both; }
 @keyframes cm-soft { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
-@keyframes cm-pop { from { transform: translateY(-6px) scale(1.35); } to { transform: none; } }
-@keyframes cm-pop-other { from { transform: translateY(-3px) scale(1.15); } to { transform: none; } }
+/* 손맛 하나: 위에서 내려와 '탁' 닿으면 살짝 눌렸다가 튕겨 제자리(0.12초). 내 것은 크게, 남의 것은 작게. 모양(transform)과 투명도만 바꾼다. */
+@keyframes cm-pop {
+  0% { opacity: 0; transform: translateY(-10px) scale(1.4); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+  45% { opacity: 1; transform: translateY(1px) scale(0.94, 0.9); animation-timing-function: cubic-bezier(0.3, 0.6, 0.4, 1); }
+  75% { transform: scale(1.04); animation-timing-function: ease-out; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes cm-pop-other {
+  0% { opacity: 0; transform: translateY(-5px) scale(1.18); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+  50% { opacity: 1; transform: translateY(0.5px) scale(0.97, 0.95); animation-timing-function: ease-out; }
+  100% { opacity: 1; transform: none; }
+}
 .ring { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid var(--accent); pointer-events: none; animation: ring 0.2s ease-out both; z-index: 1; }
 @keyframes ring { from { transform: scale(0.25); opacity: 1; } to { transform: scale(1); opacity: 0; } }
 .cm--preview { z-index: 4; opacity: 0.92; cursor: grab; touch-action: none; transition: none; }
