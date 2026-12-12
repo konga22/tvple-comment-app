@@ -141,9 +141,9 @@ async function wipe() {
     for (const r of rooms) {
       try {
         const posts = await http(`/rest/v1/tvple_posts?select=image_path&room_id=eq.${r.room}`, {}, owner.token);
-        if (posts.length) await http('/storage/v1/object/tvple-photos', { method: 'DELETE', body: JSON.stringify({ prefixes: posts.map((p) => p.image_path) }) }, owner.token);
+        const gone = posts.length ? await http('/storage/v1/object/tvple-photos', { method: 'DELETE', body: JSON.stringify({ prefixes: posts.map((p) => p.image_path) }) }, owner.token) : [];
         await owner.rpc('delete_room', { p_room: r.room });
-        log(`지움: ${r.name} (사진 파일 ${posts.length}개 포함)`);
+        log(`지움: ${r.name} (사진 파일 ${gone.length}/${posts.length}개 지워짐)${gone.length < posts.length ? ' 응답: ' + JSON.stringify(gone).slice(0, 160) : ''}`);
       } catch (e) {
         left.push(r);
         log(`못 지움: ${r.name} → ${e.message}${/delete_room|Could not find/i.test(e.message) ? '  (서버에 방 지우기 함수가 아직 없어요: 마이그레이션 20261213100000 적용 필요)' : ''}`);
