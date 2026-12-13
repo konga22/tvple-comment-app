@@ -89,7 +89,7 @@ export async function renderCard(post) {
   c.shadowBlur = 36;
   c.shadowOffsetY = 10;
   c.fillStyle = '#fffdf9';
-  roundRect(c, PX - 18, PY - 18, PW + 36, PH + 36, 12);
+  roundRect(c, PX - 18, PY - 18, PW + 36, PH + 52, 12); // 아래가 조금 넓은 즉석사진 비율
   c.fill();
   c.restore();
 
@@ -118,14 +118,16 @@ export async function renderCard(post) {
     let by;
     if (cm.style === 'arrow') {
       by = Math.min(Math.max(py - bh - 8 * K, PY + 8), PY + PH - bh - 8);
-      c.fillStyle = '#17171a';
-      roundRect(c, bx + 5, by + 7, bw, bh, 10 * K);
-      c.fill();
+      c.save();
+      c.shadowColor = 'rgba(0,0,0,.3)';
+      c.shadowBlur = 16;
+      c.shadowOffsetY = 5;
       c.fillStyle = '#fffdf9';
       roundRect(c, bx, by, bw, bh, 10 * K);
       c.fill();
-      c.lineWidth = 3.5;
-      c.strokeStyle = '#17171a';
+      c.restore();
+      c.lineWidth = 2;
+      c.strokeStyle = 'rgba(23,23,26,.25)';
       c.stroke();
       c.fillStyle = '#17171a';
       c.fillText(cm.text, bx + padX, by + bh / 2 + 1);

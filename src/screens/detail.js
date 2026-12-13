@@ -38,6 +38,7 @@ export function detail(root, { id }) {
     const owner = p.authorId === d.me.id;
     const canSave = owner || p.saveOpen;
     sec.innerHTML = `
+      <div class="ambient" aria-hidden="true"><img src="${p.img}" alt="" draggable="false" /></div>
       <div class="detail__top">
         <button class="iconbtn" data-back aria-label="방으로 돌아가기">${ICON.back}</button>
         <div class="who">${owner ? '내 사진' : `${esc(nameOf(p.authorId, d))}의 사진`} · ${idx + 1}/${list.length}</div>

@@ -5,24 +5,33 @@
 .home__prompt { margin: var(--s1) 0 0; font-family: var(--font-d); font-size: var(--fs-title); font-weight: 800; line-height: 1.25; letter-spacing: -0.03em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .home__prompt.is-empty { color: var(--ink2); }
 /* 소환 멘트: 마스킹테이프로 붙인 종이 띠 */
-.home__prompt:not(.is-empty) { position: relative; margin: var(--s2) 0 var(--s1); padding: 14px 14px 11px; background: linear-gradient(rgba(255, 230, 59, 0.9), rgba(255, 230, 59, 0.9)) 18px 0 / 56px 8px no-repeat, var(--card); border-radius: 3px; box-shadow: var(--shadow-print); transform: rotate(-0.7deg); -webkit-line-clamp: 2; }
+/* 소환 멘트: 종이 띠 (노랑은 하단 버튼만 쓴다) */
+.home__prompt:not(.is-empty) { margin: var(--s2) 0 var(--s1); padding: 12px 14px 11px; background: var(--raised); border-left: 3px solid var(--pin); border-radius: 3px; -webkit-line-clamp: 2; }
 
-.home__count { font-size: var(--fs-small); color: var(--ink2); font-weight: 500; }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4) var(--s3); padding: var(--s3) var(--s4) var(--s4); align-content: start; }
-.tile { position: relative; display: flex; flex-direction: column; width: 100%; padding: 5px 5px 0; background: var(--card); border-radius: 6px; box-shadow: var(--shadow-print); text-align: left; }
+.home__count { display: flex; align-items: center; gap: 6px; font-size: var(--fs-small); color: var(--ink2); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+.home__count::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--pin); animation: live 1.4s ease-in-out infinite; }
+@keyframes live { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .home__count::before { animation: none; } }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4) var(--s3); padding: var(--s3) var(--s4) 56px; align-content: start; }
+.tile { position: relative; display: flex; flex-direction: column; width: 100%; padding: 6px 6px 0; background: var(--card); border-radius: 6px; box-shadow: var(--shadow-print); text-align: left; }
 .tile::before { content: ''; position: absolute; z-index: 3; top: -5px; left: 50%; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: var(--pin); box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.55), 0 2px 2px rgba(0, 0, 0, 0.3); }
-.grid > .tile:nth-child(odd) { transform: rotate(-1.2deg); }
-.grid > .tile:nth-child(even) { transform: rotate(1.2deg); }
+.grid > .tile:nth-child(odd) { transform: rotate(-0.8deg); }
+.grid > .tile:nth-child(even) { transform: rotate(0.8deg); }
 .grid > .tile:only-child { grid-column: 1 / -1; width: 72%; justify-self: center; } /* 사진이 한 장이면 가운데에 크게 */
-.tile img { width: 100%; aspect-ratio: 5 / 7.4; object-fit: cover; border-radius: 2px; }
-.tile__meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 7px 3px 8px; font-size: 12px; font-weight: 700; color: var(--ink); }
+.tile img { width: 100%; aspect-ratio: 5 / 7.4; object-fit: cover; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(23, 23, 26, 0.08); }
+.tile__meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 3px 9px; font-size: 11.5px; font-weight: 700; color: var(--ink); }
 .tile .crown { width: 32px; height: 32px; left: 2px; top: 2px; }
 .scroll:has(> .empty) { display: flex; }
 .empty { margin: auto; max-width: 260px; padding: var(--s5) var(--s4); color: var(--ink2); text-align: center; line-height: 1.5; word-break: keep-all; }
 .home__hint { text-align: center; font-size: var(--fs-small); color: var(--ink2); padding: 0 0 var(--s2); }
 
 /* ---- 사진 상세 ---- */
-.detail { background: var(--bg); }
+.detail { background: var(--bg); position: relative; overflow: hidden; }
+/* 사진 색이 암실에 은은히 번진다 */
+.ambient { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: #141312; overflow: hidden; }
+.ambient img { width: 100%; height: 100%; object-fit: cover; filter: blur(44px) saturate(1.25); opacity: 0.24; transform: scale(1.2); }
+.ambient::after { content: ''; position: absolute; inset: 0; background: rgba(20, 19, 18, 0.72); }
+.detail__top, .detail__photo, .detail__bottom { position: relative; z-index: 1; }
 .detail__top { flex: none; height: 56px; display: flex; align-items: center; padding: 0 var(--s2); gap: var(--s1); }
 .detail__top .who { flex: 1; text-align: center; font-size: var(--fs-small); color: var(--ink2); font-weight: 500; }
 .detail__top .savebtn { font-size: var(--fs-small); font-weight: 700; padding: 0 var(--s3); height: 44px; }
@@ -34,10 +43,10 @@
 .toggles .sw { width: 44px; height: 28px; }
 .toggles .sw::after { width: 20px; height: 20px; }
 .toggles .sw[aria-checked='true']::after { transform: translateX(16px); }
-.detail__photo { animation: slide-in 0.22s ease backwards; /* both면 끝난 뒤에도 transform: none이 남아 키보드 때 사진 올리기가 안 먹는다 */ }
+.detail__photo { animation: slide-in 0.22s cubic-bezier(0.22, 1.25, 0.36, 1) backwards; /* both면 끝난 뒤에도 transform: none이 남아 키보드 때 사진 올리기가 안 먹는다 */ }
 .detail__photo.from-prev { --dx: -24px; }
 .detail__photo.from-next { --dx: 24px; }
-@keyframes slide-in { from { opacity: 0.3; transform: translateX(var(--dx, 0)); } to { opacity: 1; transform: none; } }
+@keyframes slide-in { from { opacity: 0.3; transform: translateX(var(--dx, 0)) scale(0.94) rotate(-1deg); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .detail__photo { animation: none; } }
 
 /* ---- 방 만들기·설정 ---- */
@@ -181,3 +190,6 @@
 .tour__dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--chip); transition: width 0.2s ease, background 0.2s ease; }
 .tour__dots i.is-on { width: 22px; background: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .tour__dots i { transition: none; } .tour__track { scroll-behavior: auto; } }
+
+/* 방 홈 하단: 스크롤되는 사진과 버튼 경계를 부드럽게 */
+.home .dock { position: relative; z-index: 2; margin-top: -48px; padding-top: 44px; background: linear-gradient(to top, var(--bg) 58%, rgba(245, 242, 235, 0)); }
