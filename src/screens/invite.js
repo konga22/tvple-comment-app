@@ -100,9 +100,12 @@ function inviteView(root) {
         <p class="h1">${esc(hostName)}${iga(hostName)} 방을 깨웠어요</p>
         <p class="invite__prompt">"${esc(d.round.prompt)}"</p>
       </div>
-      <div class="photo" data-photo>
-        <img src="${post.img}" alt="${esc(nameOf(post.authorId, d))}의 사진" draggable="false" />
-        <div class="layer"></div>
+      <div class="invite__frame">
+        <div class="photo" data-photo>
+          <img src="${post.img}" alt="${esc(nameOf(post.authorId, d))}의 사진" draggable="false" />
+          <div class="layer"></div>
+        </div>
+        <p class="invite__hint" data-hint></p>
       </div>
       <div class="dock" data-dock></div>`;
     const photo = sec.querySelector('[data-photo]');
@@ -114,8 +117,10 @@ function inviteView(root) {
   const paintDock = () => {
     const dock = sec.querySelector('[data-dock]');
     if (!dock) return;
+    const hint = sec.querySelector('[data-hint]');
+    if (hint) hint.textContent = commented ? `${nameOf(post.authorId, get())}의 사진` : '사진 아무 데나 눌러 한 마디 달아 보세요';
     if (!commented) {
-      dock.innerHTML = `<p class="small" style="margin:0">사진 아무 데나 눌러 한 마디 달아 보세요</p>`;
+      dock.innerHTML = '';
     } else {
       const lock = get().room.lock;
       dock.innerHTML = `${lock ? `<p class="small" style="margin:0">방금 1개 달았어요! 내 컷 올리면 오늘 마음껏 달 수 있어요</p>` : ''}<button class="btn" data-up>내 사진도 올리기</button>`;
