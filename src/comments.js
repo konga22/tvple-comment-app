@@ -38,6 +38,7 @@ export function drawComments(layer, postId, opts = {}) {
   const H = layer.clientHeight;
   const list = visibleComments(postId, level);
   const calm = reduceMotion();
+  const fresh = new Set(opts.fresh || []);
 
   list.forEach((c, i) => {
     const el = document.createElement('div');
@@ -51,7 +52,18 @@ export function drawComments(layer, postId, opts = {}) {
     const px = c.x * W;
     const py = c.y * H;
 
-    if (popId && c.id === popId) {
+    if (fresh.has(c.id) && c.id !== popId) {
+      // 다른 친구의 새 핀: 탁 박히고 노랑 링이 한 번 반짝인다(발표장 뒷자리에서도 보이게)
+      if (!calm) {
+        el.classList.add('is-pop-other', 'is-fresh');
+        const ring = document.createElement('div');
+        ring.className = 'ring ring--fresh';
+        ring.style.left = `${px}px`;
+        ring.style.top = `${py}px`;
+        layer.appendChild(ring);
+        setTimeout(() => ring.remove(), 700);
+      }
+    } else if (popId && c.id === popId) {
       if (!calm) {
         el.classList.add(mine ? 'is-pop-me' : 'is-pop-other');
         const ring = document.createElement('div');

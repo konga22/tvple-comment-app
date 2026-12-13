@@ -115,6 +115,10 @@ img { display: block; }
   100% { opacity: 1; transform: none; }
 }
 .ring { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid var(--pin); pointer-events: none; animation: ring 0.24s ease-out both; z-index: 1; }
+.ring--fresh { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 230, 59, 0.45), inset 0 0 0 3px rgba(255, 230, 59, 0.45); animation: ring-fresh 0.7s ease-out both; }
+@keyframes ring-fresh { from { transform: scale(0.25); opacity: 1; } 70% { opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+.cm.is-fresh .cm__t { animation: cm-glow 0.9s ease-out both; }
+@keyframes cm-glow { 0% { box-shadow: 0 0 0 5px rgba(255, 230, 59, 0.95), 2px 3px 0 rgba(23, 23, 26, 0.85); } 100% { box-shadow: 0 0 0 0 rgba(255, 230, 59, 0), 2px 3px 0 rgba(23, 23, 26, 0.85); } }
 @keyframes ring { from { transform: scale(0.25); opacity: 1; } to { transform: scale(1); opacity: 0; } }
 .cm--preview { z-index: 4; opacity: 0.92; cursor: grab; touch-action: none; transition: none; }
 .cm--preview.is-soft { transition: left 0.14s ease-out, top 0.14s ease-out; }
@@ -129,7 +133,7 @@ img { display: block; }
 .crown { position: absolute; left: 12px; top: 12px; width: 44px; height: 44px; z-index: 4; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5)); }
 .crown path { fill: var(--pin); }
 @media (prefers-reduced-motion: reduce) {
-  .cm.is-in .cm__in, .cm.is-pop-me .cm__in, .cm.is-pop-other .cm__in, .ring { animation: none !important; }
+  .cm.is-in .cm__in, .cm.is-pop-me .cm__in, .cm.is-pop-other .cm__in, .ring, .cm.is-fresh .cm__t { animation: none !important; }
   .btn, .toast, .sw, .sw::after { transition: none; }
 }
 

@@ -1,9 +1,12 @@
 /* ---- 우리 방 홈 ---- */
-.home__head { flex: none; padding: var(--s2) var(--s4) var(--s3); display: flex; flex-direction: column; gap: 2px; min-height: 142px; }
+.home__head { flex: none; padding: var(--s2) var(--s4) var(--s3); display: flex; flex-direction: column; gap: 2px; min-height: 150px; }
 .home__row { display: flex; justify-content: space-between; align-items: center; min-height: 28px; }
 .home__title { font-size: var(--fs-small); font-weight: 700; color: var(--ink2); }
 .home__prompt { margin: var(--s1) 0 0; font-family: var(--font-d); font-size: var(--fs-title); font-weight: 800; line-height: 1.25; letter-spacing: -0.03em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .home__prompt.is-empty { color: var(--ink2); }
+/* 소환 멘트: 마스킹테이프로 붙인 종이 띠 */
+.home__prompt:not(.is-empty) { position: relative; margin: var(--s2) 0 var(--s1); padding: 14px 14px 11px; background: linear-gradient(rgba(255, 230, 59, 0.9), rgba(255, 230, 59, 0.9)) 18px 0 / 56px 8px no-repeat, var(--card); border-radius: 3px; box-shadow: var(--shadow-print); transform: rotate(-0.7deg); -webkit-line-clamp: 2; }
+
 .home__count { font-size: var(--fs-small); color: var(--ink2); font-weight: 500; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4) var(--s3); padding: var(--s3) var(--s4) var(--s4); align-content: start; }
 .tile { position: relative; display: flex; flex-direction: column; width: 100%; padding: 5px 5px 0; background: var(--card); border-radius: 6px; box-shadow: var(--shadow-print); text-align: left; }

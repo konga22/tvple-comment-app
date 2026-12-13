@@ -2,7 +2,7 @@
 import { get, setPullRate, setPostFlag, deleteComment, subscribe, nameOf, commentGate, ownerControlOn } from '../store.js';
 import { esc, toast, fmtClock } from '../util.js';
 import { ICON } from '../icons.js';
-import { drawComments, hitComment, LEVELS } from '../comments.js';
+import { drawComments, hitComment, LEVELS, visibleComments } from '../comments.js';
 import { openComposer, openLockSheet, openConfirm, closeSheets, pickPhoto } from '../composer.js';
 import { openCardView } from '../card.js';
 import { go, replace } from '../router.js';
@@ -102,10 +102,18 @@ export function detail(root, { id }) {
     );
   };
 
+  // 이미 보여 준 댓글 id. 새로 들어온 다른 친구 댓글만 '새 핀'으로 반짝인다.
+  const shown = new Set();
+  let firstPaint = true;
   const paintComments = (popId = null) => {
     const layer = sec.querySelector('.layer');
     if (!layer) return;
-    drawComments(layer, id, { level: holdHide ? 'hidden' : level, intro, popId });
+    const meId = get().me.id;
+    const now = visibleComments(id, 'all').filter((c) => !String(c.id).startsWith('tmp_'));
+    const fresh = firstPaint ? [] : now.filter((c) => !shown.has(c.id) && c.authorId !== meId).map((c) => c.id);
+    now.forEach((c) => shown.add(c.id));
+    firstPaint = false;
+    drawComments(layer, id, { level: holdHide ? 'hidden' : level, intro, popId, fresh });
     intro = false;
   };
 
