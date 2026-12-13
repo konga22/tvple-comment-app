@@ -45,11 +45,25 @@ export function newRoom(root) {
             <input class="field" data-name maxlength="12" placeholder="우리 방" />
             <input class="field" data-my maxlength="8" placeholder="내 이름" value="${esc(d.me.name === '나' ? '' : d.me.name)}" />
           </div>
-          <p class="small" style="margin:0">방을 만들면 내가 방장이에요. 방 규칙(댓글 잠금 등)은 만든 뒤 방 설정에서 바꿔요. 매일 밤 10시에 오늘의 표지가 정해지고, 표지 주인이 다음 날 호스트가 돼요.</p>
+          <div class="mini" aria-hidden="true">
+            <p class="mini__title" data-mini>우리 방</p>
+            <div class="mini__row">
+              <i class="mini__print"></i>
+              <i class="mini__print mini__print--2"><b>여기 봐 ㅋㅋ</b></i>
+              <i class="mini__print mini__print--3"></i>
+            </div>
+          </div>
+          <p class="small mini__cap" style="margin:0">이 방이 이렇게 보여요. 매일 사진을 올리고 사진 위에 댓글을 꽂아요.</p>
+          <details class="more">
+            <summary>방장과 매일 밤 10시는요?</summary>
+            <p class="small" style="margin:0">방을 만들면 내가 방장이에요. 방 규칙(댓글 잠금 등)은 만든 뒤 방 설정에서 바꿔요. 매일 밤 10시에 오늘의 표지가 정해지고, 표지 주인이 다음 날 호스트가 돼요.</p>
+          </details>
         </div>
       </div>
       <footer class="dock"><button class="btn" data-create>방 만들기</button></footer>
     </section>`;
+  const mini = root.querySelector('[data-mini]');
+  root.querySelector('[data-name]').addEventListener('input', (e) => (mini.textContent = e.target.value.trim() || '우리 방')); // 보드 제목에 실시간 반영
   root.querySelector('[data-back]').addEventListener('click', () => (history.length > 1 ? history.back() : go('#/')));
   root.querySelector('[data-create]').addEventListener('click', async () => {
     try {

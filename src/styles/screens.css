@@ -193,3 +193,21 @@
 
 /* 방 홈 하단: 스크롤되는 사진과 버튼 경계를 부드럽게 */
 .home .dock { position: relative; z-index: 2; margin-top: -48px; padding-top: 44px; background: linear-gradient(to top, var(--bg) 58%, rgba(245, 242, 235, 0)); }
+
+/* 방 만들기: 이 방이 이렇게 보여요 (작은 종이 보드) */
+.mini { padding: var(--s4) var(--s3) var(--s5); border-radius: 12px; background: var(--raised); }
+.mini__title { margin: 0 0 var(--s4) var(--s1); font-family: var(--font-d); font-size: 20px; font-weight: 800; letter-spacing: -0.03em; word-break: keep-all; overflow-wrap: anywhere; }
+.mini__row { display: flex; gap: var(--s3); padding: 0 var(--s1); }
+.mini__print { font-style: normal; position: relative; flex: 1; aspect-ratio: 5 / 7.4; background: var(--card); border-radius: 4px; box-shadow: var(--shadow-print); transform: rotate(-1.5deg); }
+.mini__print::before { content: ''; position: absolute; inset: 6px 6px 22px; border-radius: 2px; background: linear-gradient(#cfc7b4, #d9d2c0); }
+.mini__print::after { content: ''; position: absolute; z-index: 1; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--pin); box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.55), 0 2px 2px rgba(0, 0, 0, 0.3); }
+.mini__print--2 { transform: translateY(8px) rotate(1.2deg); }
+.mini__print--3 { transform: rotate(-0.6deg); }
+.mini__print--2::before { background: linear-gradient(#b9c6bd, #c8d2c4); }
+.mini__print b { position: absolute; z-index: 2; left: 50%; top: 32%; transform: translateX(-30%) rotate(-3deg); max-width: 120%; padding: 4px 8px; border-radius: 8px; background: var(--accent); color: var(--ink); font-size: 11px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+.mini__cap { padding: 0 var(--s1); }
+.more summary { cursor: pointer; list-style: none; display: flex; align-items: center; min-height: 44px; font-size: var(--fs-small); font-weight: 700; color: var(--ink2); }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: '+'; margin-left: var(--s2); }
+.more[open] summary::after { content: '−'; }
+.more p { padding-bottom: var(--s3); line-height: 1.6; }

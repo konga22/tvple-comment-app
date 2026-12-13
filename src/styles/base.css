@@ -23,16 +23,14 @@ img { display: block; }
   #phone { --ph: 844px; width: 390px; height: 844px; border-radius: 44px; transform-origin: center; transform: scale(var(--k, 1)); box-shadow: 0 0 0 10px #1b1c21, 0 30px 80px rgba(0, 0, 0, 0.5); }
 }
 #dev { display: none; }
-#dev h2, #dev button { color: #f4f2ee; }
-#dev p, #dev .dim { color: #a9a69e; }
 @media (min-width: 900px) and (min-height: 520px) {
-  #dev { display: block; width: 220px; align-self: center; font-size: var(--fs-small); color: var(--ink2); }
+  #dev { display: block; width: 220px; align-self: center; font-size: var(--fs-small); color: #cfcac0; }
 }
-#dev h2 { margin: 0 0 var(--s3); font-size: var(--fs-body); font-weight: 800; color: var(--ink); }
+#dev h2 { margin: 0 0 var(--s3); font-size: var(--fs-body); font-weight: 800; color: #f5f2eb; }
 #dev p { margin: 0 0 var(--s4); }
-#dev button { display: block; width: 100%; text-align: left; padding: 10px 0; color: var(--ink); font-size: var(--fs-small); font-weight: 700; }
-#dev button:hover { color: var(--pin); }
-#dev .dim { color: var(--ink2); font-weight: 500; }
+#dev button { display: block; width: 100%; text-align: left; padding: 10px 0; color: #f5f2eb; font-size: var(--fs-small); font-weight: 700; }
+#dev button:hover { color: var(--accent); }
+#dev .dim { color: #cfcac0; font-weight: 500; }
 
 /* ---- 공통 부품 ---- */
 .screen { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
