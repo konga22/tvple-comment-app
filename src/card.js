@@ -14,6 +14,7 @@ const PY = 210;
 const PW = 900;
 const PH = 1440;
 const K = PW / 390; // 화면 글자 크기를 카드 크기로 키우는 배율
+const FONTD = 'Paperlogy, Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 const FONT = 'Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 
 function loadImage(src) {
@@ -36,40 +37,70 @@ function roundRect(c, x, y, w, h, r) {
   c.closePath();
 }
 
+// 빨간 압정(머리 반사광 포함)
+function pin(c, x, y, r) {
+  c.save();
+  c.shadowColor = 'rgba(0,0,0,.35)';
+  c.shadowBlur = 6;
+  c.shadowOffsetY = 3;
+  c.fillStyle = '#ff3e2d';
+  c.beginPath();
+  c.arc(x, y, r, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+  c.fillStyle = 'rgba(255,255,255,.55)';
+  c.beginPath();
+  c.arc(x - r * 0.35, y - r * 0.35, r * 0.3, 0, Math.PI * 2);
+  c.fill();
+}
+
 export async function renderCard(post) {
   const d = get();
-  await Promise.all(
-    ['500', '700', '800'].map((w) => document.fonts.load(`${w} 40px Pretendard`, '핀핀 뭐해? 가나다라 1등 0123456789'))
-  ).catch(() => {});
+  await Promise.all([
+    ...['500', '700', '800'].map((w) => document.fonts.load(`${w} 40px Pretendard`, '핀핀 뭐해? 가나다라 1등 0123456789')),
+    ...['700', '800'].map((w) => document.fonts.load(`${w} 40px Paperlogy`, '핀핀 뭐해? 가나다라 1등 0123456789')),
+  ]).catch(() => {});
   const img = await loadImage(post.img);
   const cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
   const c = cv.getContext('2d');
 
-  c.fillStyle = '#15161a';
+  c.fillStyle = '#f5f2eb'; // 종이 보드
   c.fillRect(0, 0, W, H);
 
   // 윗줄: 소환 멘트와 날짜
   c.textBaseline = 'alphabetic';
-  c.fillStyle = '#f4f4f2';
-  c.font = `800 48px ${FONT}`;
+  c.fillStyle = '#17171a';
+  c.font = `800 52px ${FONTD}`;
   let prompt = `"${d.round.prompt || '뭐해?'}"`;
   while (c.measureText(prompt).width > 640 && prompt.length > 4) prompt = `${prompt.slice(0, -2)}…"`;
   c.fillText(prompt, PX, 160);
-  c.fillStyle = '#9a9ca3';
-  c.font = `500 32px ${FONT}`;
+  c.fillStyle = '#6b6860';
+  c.font = `700 34px ${FONTD}`;
   c.textAlign = 'right';
   const dt = new Date(post.ts);
   c.fillText(`${dt.getMonth() + 1}월 ${dt.getDate()}일`, PX + PW, 160);
   c.textAlign = 'left';
 
+  // 인화지 프레임과 압정
+  c.save();
+  c.shadowColor = 'rgba(23,23,26,.18)';
+  c.shadowBlur = 36;
+  c.shadowOffsetY = 10;
+  c.fillStyle = '#fffdf9';
+  roundRect(c, PX - 18, PY - 18, PW + 36, PH + 36, 12);
+  c.fill();
+  c.restore();
+
   // 사진 5:8
   c.save();
-  roundRect(c, PX, PY, PW, PH, 16);
+  roundRect(c, PX, PY, PW, PH, 4);
   c.clip();
   c.drawImage(img, PX, PY, PW, PH);
   c.restore();
+
+  pin(c, W / 2, PY - 18, 20);
 
   // 댓글을 구워 넣는다 (최대 15개)
   const list = visibleComments(post.id, 'all');
@@ -87,46 +118,48 @@ export async function renderCard(post) {
     let by;
     if (cm.style === 'arrow') {
       by = Math.min(Math.max(py - bh - 8 * K, PY + 8), PY + PH - bh - 8);
-      c.fillStyle = 'rgba(21,22,26,.85)';
-      roundRect(c, bx, by, bw, bh, 12 * K);
+      c.fillStyle = '#17171a';
+      roundRect(c, bx + 5, by + 7, bw, bh, 10 * K);
       c.fill();
-      const tx = Math.min(Math.max(px, bx + 24), bx + bw - 24);
-      c.beginPath();
-      c.moveTo(tx - 8 * K, by + bh - 1);
-      c.lineTo(tx + 8 * K, by + bh - 1);
-      c.lineTo(tx, by + bh + 8 * K);
-      c.closePath();
+      c.fillStyle = '#fffdf9';
+      roundRect(c, bx, by, bw, bh, 10 * K);
       c.fill();
-      c.fillStyle = '#f4f4f2';
+      c.lineWidth = 3.5;
+      c.strokeStyle = '#17171a';
+      c.stroke();
+      c.fillStyle = '#17171a';
       c.fillText(cm.text, bx + padX, by + bh / 2 + 1);
+      pin(c, Math.min(Math.max(px, bx + 24), bx + bw - 24), by + bh + 12, 12);
     } else if (cm.style === 'stamp') {
       by = Math.min(Math.max(py - bh / 2, PY + 8), PY + PH - bh - 8);
       c.save();
       c.translate(bx + bw / 2, by + bh / 2);
       c.rotate((-5 * Math.PI) / 180);
-      c.fillStyle = 'rgba(21,22,26,.85)';
-      roundRect(c, -bw / 2, -bh / 2, bw, bh, 6 * K);
+      c.fillStyle = 'rgba(255,253,249,.86)';
+      roundRect(c, -bw / 2, -bh / 2, bw, bh, 4 * K);
       c.fill();
-      c.lineWidth = 2 * K;
-      c.strokeStyle = '#f4f4f2';
+      c.lineWidth = 3;
+      c.strokeStyle = '#ff3e2d';
       c.stroke();
-      c.fillStyle = '#f4f4f2';
+      c.lineWidth = 1.5;
+      roundRect(c, -bw / 2 + 7, -bh / 2 + 7, bw - 14, bh - 14, 3 * K);
+      c.stroke();
+      c.fillStyle = '#ff3e2d';
       c.fillText(cm.text, -bw / 2 + padX, 1);
       c.restore();
     } else {
       by = Math.min(Math.max(py - bh / 2, PY + 8), PY + PH - bh - 8);
-      c.lineWidth = 6;
-      c.strokeStyle = 'rgba(0,0,0,.85)';
-      c.lineJoin = 'round';
-      c.strokeText(cm.text, bx + padX, by + bh / 2);
-      c.fillStyle = '#f4f4f2';
+      c.fillStyle = '#17171a';
+      roundRect(c, bx, by, bw, bh, bh / 2);
+      c.fill();
+      c.fillStyle = '#f5f2eb';
       c.fillText(cm.text, bx + padX, by + bh / 2);
     }
   }
 
   // 오늘의 표지 배지(책갈피 모양, 포인트색 하나)
   if (d.round.winnerPostId === post.id) {
-    c.fillStyle = '#ffca28';
+    c.fillStyle = '#ff3e2d';
     const cx = PX + 24;
     const cy = PY + 24;
     const s = 3.6;
@@ -142,12 +175,16 @@ export async function renderCard(post) {
 
   // 아랫줄: 앱 이름 + 짧은 주소, 오른쪽 QR
   c.textBaseline = 'alphabetic';
-  c.fillStyle = '#ffca28';
-  c.font = `800 56px ${FONT}`;
-  c.fillText('핀핀', PX, 1752);
-  c.fillStyle = '#f4f4f2';
+  c.font = `800 64px ${FONTD}`;
+  const nameW = c.measureText('핀핀').width;
+  c.fillStyle = '#ffe63b'; // 형광펜처럼 깔린 노랑
+  roundRect(c, PX - 10, 1730, nameW + 20, 30, 6);
+  c.fill();
+  c.fillStyle = '#17171a';
+  c.fillText('핀핀', PX, 1778);
+  c.fillStyle = '#6b6860';
   c.font = `500 36px ${FONT}`;
-  c.fillText(shortLink(d), PX, 1804);
+  c.fillText(shortLink(d), PX, 1832);
 
   const qr = qrcode(0, 'M');
   qr.addData(inviteLink(d));
@@ -155,13 +192,16 @@ export async function renderCard(post) {
   const n = qr.getModuleCount();
   const box = 140;
   const qx = 880;
-  const qy = 1670;
+  const qy = 1700;
   c.fillStyle = '#ffffff';
-  roundRect(c, qx, qy, box, box, 10);
+  roundRect(c, qx, qy, box, box, 6);
   c.fill();
+  c.lineWidth = 3;
+  c.strokeStyle = '#17171a';
+  c.stroke();
   const pad = 10;
   const cell = (box - pad * 2) / n;
-  c.fillStyle = '#15161a';
+  c.fillStyle = '#17171a';
   for (let r = 0; r < n; r++) {
     for (let k = 0; k < n; k++) {
       if (qr.isDark(r, k)) c.fillRect(qx + pad + k * cell, qy + pad + r * cell, Math.ceil(cell), Math.ceil(cell));

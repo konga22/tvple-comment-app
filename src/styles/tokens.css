@@ -1,15 +1,21 @@
-/* 모든 화면이 이 값만 쓴다. 디자인.md의 표와 같다. */
+/* 모든 화면이 이 값만 쓴다. 새 콘셉트: 종이 보드 위에 인화지를 붙이고 압정과 스티커 말풍선을 꽂는다. */
 :root {
-  --bg: #15161a;
-  --accent: #ffca28; /* 포인트 하나: 지금 누를 버튼, 내가 박은 댓글, 표지 배지 */
-  --ink: #f4f4f2;
-  --ink2: #9a9ca3;
-  --raised: #1f2026; /* 올라오는 면(시트·입력칸) */
-  --on-accent: #15161a;
-  --veil: rgba(21, 22, 26, 0.82); /* 말풍선 82% */
-  --chip: rgba(244, 244, 242, 0.08);
+  --bg: #f5f2eb; /* 종이 보드 */
+  --raised: #eae5d9; /* 입력칸·설정 구분면 */
+  --card: #fffdf9; /* 인화지·남의 말풍선 */
+  --ink: #17171a;
+  --ink2: #6b6860;
+  --on-ink: #f5f2eb; /* 진한 바탕 위 글자 */
+  --accent: #ffe63b; /* 스티커 옐로: 지금 누를 버튼, 내 말풍선 */
+  --on-accent: #17171a;
+  --pin: #ff3e2d; /* 핀 레드: 압정, 표지 도장 */
+  --dark: #1c1b1a; /* 사진 상세 암실 */
+  --veil: #fffdf9; /* 남의 말풍선 바탕 */
+  --chip: rgba(23, 23, 26, 0.07);
+  --line: rgba(23, 23, 26, 0.14);
 
   --font: Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --font-d: Paperlogy, Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
   --fs-title: 22px;
   --fs-body: 15px;
   --fs-small: 13px;
@@ -24,6 +30,19 @@
   --r-chip: 12px;
   --r-sheet: 20px;
   --btn-h: 56px;
+  --shadow-sticker: 2px 3px 0 var(--ink);
+  --shadow-print: 0 4px 12px rgba(23, 23, 26, 0.1), 0 1px 2px rgba(23, 23, 26, 0.08);
 
-  --pop-ease: cubic-bezier(0.3, 1.6, 0.5, 1);
+  --pop-ease: cubic-bezier(0.22, 1.45, 0.36, 1);
+}
+/* 어두운 면: 사진 상세, 9:16 미리보기, 출시 모습의 폰 화면 */
+.detail, .cardview, .savefull, .lm__wall {
+  --bg: #1c1b1a;
+  --raised: #2a2927;
+  --ink: #f4f2ee;
+  --ink2: #a9a69e;
+  --on-ink: #1c1b1a;
+  --chip: rgba(244, 242, 238, 0.1);
+  --line: rgba(244, 242, 238, 0.18);
+  color: var(--ink);
 }
