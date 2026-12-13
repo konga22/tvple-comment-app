@@ -119,3 +119,24 @@ if (!(import.meta.env.DEV || demoOn)) {
 
 // 시험·점검용 손잡이
 window.__tvple = { get, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll };
+
+// 사진이 못 뜨면(올리는 중이거나 망이 잠깐 끊김) 잠깐 뒤 같은 주소를 다시 받는다. 3번까지, 1.5초씩 늘려서.
+document.addEventListener(
+  'error',
+  (e) => {
+    const im = e.target;
+    if (!(im instanceof HTMLImageElement)) return;
+    const src = im.getAttribute('src');
+    if (!src || src.startsWith('data:')) return;
+    const n = Number(im.dataset.retry || 0);
+    if (n >= 3) return;
+    im.dataset.retry = String(n + 1);
+    setTimeout(() => {
+      if (im.isConnected && im.getAttribute('src') === src) {
+        im.removeAttribute('src');
+        im.setAttribute('src', src);
+      }
+    }, 1500 * (n + 1));
+  },
+  true,
+);
