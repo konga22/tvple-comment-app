@@ -112,10 +112,21 @@ export function mySettings(root) {
       draw();
     });
     root.querySelector('[data-codebtn]')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget; // await 뒤에는 currentTarget이 비므로 먼저 잡는다
       const el = root.querySelector('[data-codeshow]');
+      if (!el || btn.disabled) return;
       const hidden = el.textContent.includes('•');
-      el.textContent = hidden ? await renewRecoveryCode() : '••••';
-      e.currentTarget.textContent = hidden ? '가리기' : '보기';
+      btn.disabled = true; // 두 번 눌러 코드가 두 번 바뀌는 것을 막는다
+      try {
+        const next = hidden ? await renewRecoveryCode() : '••••';
+        if (!el.isConnected) return; // 그 사이 화면이 바뀌었으면 그리지 않는다
+        el.textContent = next;
+        btn.textContent = hidden ? '가리기' : '보기';
+      } catch {
+        toast('코드를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요');
+      } finally {
+        btn.disabled = false;
+      }
     });
     root.querySelector('[data-tour]').addEventListener('click', () => showTutorial(document.getElementById('phone'), { force: true }));
     root.querySelector('[data-launch]').addEventListener('click', () => go('#/launch'));
