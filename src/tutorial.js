@@ -22,12 +22,8 @@ const CARDS = [
   { t: '밤 10시에 오늘의 표지', p: '댓글 단 사람이 가장 많은 사진이 표지가 되고, 9:16 짤로 저장해 스토리에 올려요.', art: 'cover' },
 ];
 
-const art = (k) => {
-  if (k === 'pin') return '<div class="tour__art tour__art--pin"><i class="tour__bub">여기 봐 ㅋㅋ</i></div>';
-  if (k === 'lock') return '<div class="tour__art tour__art--lock"><i class="tour__bub">첫 댓글은 공짜</i><i class="tour__bub is-dim">둘째는 내 컷 먼저</i></div>';
-  if (k === 'cover') return '<div class="tour__art tour__art--cover"><i class="tour__crown"></i><span>오늘의 표지</span></div>';
-  return '<div class="tour__art tour__art--photo"><i></i><i></i><i></i><i></i></div>';
-};
+const IMG = { photo: 'onboarding-1-wake', pin: 'onboarding-2-pin', lock: 'onboarding-3-join', cover: 'onboarding-4-cover' };
+const art = (k) => `<img class="tour__img" src="/illust/${IMG[k]}.webp" width="1040" height="720" alt="" draggable="false" />`;
 
 export function showTutorial(host, { force = false } = {}) {
   if (!host || (!force && seen())) return;
