@@ -1,6 +1,6 @@
 // 내 설정: 나에게만 적용되는 것(이름, 알림). 방 전체 규칙은 방 설정(방장만)에 있다.
 // 아래 시연 도구는 발표·시험용이라 실제 서비스에는 들어가지 않는다.
-import { get, setNotify, serverMode, renameMe, setMyAvatar, renewRecoveryCode, isRoomOwner, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll } from '../store.js';
+import { get, setNotify, serverMode, renameMe, setMyAvatar, renewRecoveryCode, isRoomOwner, demoOn, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll } from '../store.js';
 import { esc, toast, cropSquare, resetDevice } from '../util.js';
 import { openConfirm } from '../composer.js';
 import { av } from '../avatar.js';
@@ -59,7 +59,9 @@ export function mySettings(root) {
               <p class="small" style="margin:0">이 기기에 저장된 방·내 정보·로그인을 지우고 첫 화면으로 가요. 서버에 있는 방과 사진은 지워지지 않아요. 방장이면 복구 코드를 적어 두세요.</p>
               <button class="btn is-quiet" data-reset-device style="margin-top:var(--s2)">처음 화면으로 돌리기</button>
             </div>
-            <div class="form__group">
+            ${
+              demoOn || import.meta.env.DEV
+                ? `            <div class="form__group">
               <h2>시연 도구</h2>
               <p class="small" style="margin:0">발표와 시험용입니다. 실제 서비스에는 들어가지 않아요.</p>
               <div class="list">
@@ -71,7 +73,9 @@ export function mySettings(root) {
                 <button data-t="new">새 방 만들기</button>
                 <button data-t="reset">처음 시험용 상태로 되돌리기</button>
               </div>
-            </div>
+            </div>`
+                : ''
+            }
           </div>
         </div>
       </section>`;
@@ -146,6 +150,10 @@ export function mySettings(root) {
     root.querySelectorAll('[data-t]').forEach((b) =>
       b.addEventListener('click', () => {
         if (serverMode && b.dataset.t !== 'invite' && b.dataset.t !== 'new') return toast('서버 방에서는 시연 도구를 쓸 수 없어요');
+        // 되돌릴 수 없는 둘은 한 번 더 묻는다
+        if (b.dataset.t === 'announce' || b.dataset.t === 'reset') {
+          return openConfirm({ host: root.querySelector('.screen'), message: b.dataset.t === 'announce' ? '지금 표지를 발표할까요?' : '처음 시험용 상태로 되돌릴까요? 지금 데이터가 사라져요.', okText: '확인', onOk: () => act[b.dataset.t]() });
+        }
         act[b.dataset.t]();
       })
     );

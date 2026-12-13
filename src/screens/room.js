@@ -133,16 +133,25 @@ export function settings(root) {
       })
     );
     root.querySelectorAll('[data-demo]').forEach((b) =>
-      b.addEventListener('click', async () => {
-        b.disabled = true;
-        try {
-          await (b.dataset.demo === 'announce' ? demoAnnounce() : demoReset());
-          toast(b.dataset.demo === 'announce' ? '표지를 발표했어요' : '오늘 라운드를 처음으로 돌렸어요');
-        } catch (e) {
-          toast('시연 동작을 못 했어요');
-        }
-        b.disabled = false;
-        draw();
+      b.addEventListener('click', () => {
+        const announce = b.dataset.demo === 'announce';
+        // 발표 중 잘못 눌러도 한 번 더 묻는다(초기화는 오늘 사진·댓글이 지워진다)
+        openConfirm({
+          host: root.querySelector('.screen'),
+          message: announce ? '지금 표지를 발표할까요? 오늘 라운드가 바로 끝나요.' : '오늘 라운드를 처음으로 돌릴까요? 오늘 올라온 사진과 댓글이 모두 지워져요.',
+          okText: announce ? '지금 발표' : '초기화',
+          onOk: async () => {
+            b.disabled = true;
+            try {
+              await (announce ? demoAnnounce() : demoReset());
+              toast(announce ? '표지를 발표했어요' : '오늘 라운드를 처음으로 돌렸어요');
+            } catch (e) {
+              toast('시연 동작을 못 했어요');
+            }
+            b.disabled = false;
+            draw();
+          },
+        });
       })
     );
     // 방장이 아닌 사람: 복구 코드로 방장 되찾기

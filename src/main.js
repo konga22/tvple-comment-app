@@ -110,7 +110,10 @@ if (!(import.meta.env.DEV || demoOn)) {
       sleep: () => (makeHostSleep(), go('#/')),
       reset: () => (serverMode ? demoReset() : resetAll(), go('#/')),
     }[b.dataset.a];
-    if (a) a();
+    if (!a) return;
+    // 되돌릴 수 없는 시연 버튼은 한 번 더 묻는다
+    if ((b.dataset.a === 'announce' || b.dataset.a === 'reset') && !confirm(b.dataset.a === 'announce' ? '지금 표지를 발표할까요?' : '오늘 라운드를 처음으로 돌릴까요? 오늘 사진·댓글이 지워져요.')) return;
+    a();
   });
 }
 

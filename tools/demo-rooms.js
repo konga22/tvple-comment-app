@@ -132,6 +132,7 @@ async function make() {
 }
 
 async function wipe() {
+  if (!confirm('이 브라우저에서 만든 데모 방을 모두 지울까요? 사진·댓글도 함께 지워지고 되돌릴 수 없어요.')) return;
   $('wipe').disabled = true;
   try {
     const rooms = JSON.parse(localStorage.getItem(LIST) || '[]');
