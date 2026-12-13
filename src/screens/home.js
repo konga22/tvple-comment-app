@@ -5,6 +5,7 @@ import { av } from '../avatar.js';
 import { ICON } from '../icons.js';
 import { pickPhoto } from '../composer.js';
 import { go } from '../router.js';
+import { showTutorial } from '../tutorial.js';
 
 export function home(root) {
   const draw = () => {
@@ -71,6 +72,7 @@ export function home(root) {
   };
 
   draw();
+  showTutorial(document.getElementById('phone')); // 처음 한 번만
   const off1 = subscribe(draw);
   const off2 = onTick(() => {
     const el = root.querySelector('[data-count]');

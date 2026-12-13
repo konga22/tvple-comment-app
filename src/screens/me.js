@@ -6,6 +6,7 @@ import { openConfirm } from '../composer.js';
 import { av } from '../avatar.js';
 import { ICON } from '../icons.js';
 import { go } from '../router.js';
+import { showTutorial } from '../tutorial.js';
 
 export function mySettings(root) {
   const draw = () => {
@@ -43,6 +44,7 @@ export function mySettings(root) {
                 </div>
                 <button class="sw" role="switch" aria-checked="${notify}" data-notify aria-label="방 깨우기 알림 받기"></button>
               </div>
+              <button class="link" data-tour style="align-self:flex-start">사용법 다시 보기</button>
               <button class="link" data-launch style="align-self:flex-start">정식 앱에서는 이렇게 와요</button>
             </div>
             ${
@@ -115,6 +117,7 @@ export function mySettings(root) {
       el.textContent = hidden ? await renewRecoveryCode() : '••••';
       e.currentTarget.textContent = hidden ? '가리기' : '보기';
     });
+    root.querySelector('[data-tour]').addEventListener('click', () => showTutorial(document.getElementById('phone'), { force: true }));
     root.querySelector('[data-launch]').addEventListener('click', () => go('#/launch'));
     root.querySelector('[data-notify]').addEventListener('click', async () => {
       await setNotify(get().me.notify === false);
