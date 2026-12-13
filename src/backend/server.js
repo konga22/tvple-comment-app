@@ -70,6 +70,18 @@ async function upload(path, dataUrl, upsert = false) {
 
 const ms = (t) => (t ? Date.parse(t) : null);
 
+// 서버는 한 번에 최대 1000줄만 돌려준다(PostgREST 기본값). 큰 방은 쪽으로 나눠 끝까지 읽는다.
+// total을 알면 그만큼 모이면 멈추고, 모르면 빈 쪽이 나올 때까지 읽는다. 읽는 중 새로 달린 댓글은 뒤에 붙으니 순서가 밀리지 않는다.
+const selectAll = async (table, query, total = null) => {
+  const out = [];
+  for (let guard = 0; guard < 200; guard++) {
+    const rows = await select(table, `${query}&limit=1000&offset=${out.length}`);
+    out.push(...rows);
+    if (!rows.length || (total !== null && out.length >= total)) break;
+  }
+  return out;
+};
+
 // 서버 표 → 화면 상태. 방이 없으면 null.
 export async function load(nick) {
   const rid = roomId();
@@ -122,19 +134,19 @@ export async function load(nick) {
   if (first) rounds = roundsIn;
   else if (roundsIn[0] && roundsIn[0].id !== lastId) {
     // 새 회차가 생겼다(자는 동안 발표·다음 회차가 지나갔을 수 있다): 회차와 사진을 전체로 다시 읽어 맞춘다
-    rounds = await select('rounds', `${q}&order=created_at.asc`);
-    c.posts = new Map((await select('posts', `${q}&order=created_at.asc`)).map((p) => [p.id, p])); // 읽은 뒤에 바꿔서, 중간에 끊겨도 기억이 반쯤 비지 않는다
+    rounds = await selectAll('rounds', `${q}&order=created_at.asc,id.asc`);
+    c.posts = new Map((await selectAll('posts', `${q}&order=created_at.asc,id.asc`)).map((p) => [p.id, p])); // 읽은 뒤에 바꿔서, 중간에 끊겨도 기억이 반쯤 비지 않는다
   } else rounds = roundsIn[0] ? [...c.rounds.slice(0, -1), roundsIn[0]] : c.rounds;
   c.rounds = rounds;
   for (const p of postsIn) c.posts.set(p.id, p);
   // 사진도 개수가 다르면(시연 '라운드 초기화'처럼 같은 회차의 사진이 지워짐) 사진을 전체로 다시 읽는다
   if (postTotal !== null && postTotal !== c.posts.size) {
-    c.posts = new Map((await select('posts', `${q}&order=created_at.asc`)).map((p) => [p.id, p]));
+    c.posts = new Map((await selectAll('posts', `${q}&order=created_at.asc,id.asc`)).map((p) => [p.id, p]));
   } // 같은 id는 덮어써서 두 번 들어가지 않고, 저장 허용·댓글 허용 같은 바뀐 값도 반영된다
   for (const m of commentsIn) c.comments.set(m.id, m);
   // 개수가 서로 다르면(지워졌거나 빠졌다) 댓글만 전체로 다시 읽어 맞춘다. 지운 댓글은 이 길로만 사라진다.
   if (commentTotal !== null && commentTotal !== c.comments.size) {
-    c.comments = new Map((await select('comments', `${q}&order=created_at.asc`)).map((m) => [m.id, m]));
+    c.comments = new Map((await selectAll('comments', `${q}&order=created_at.asc,id.asc`, commentTotal)).map((m) => [m.id, m]));
   }
   // 시각 순서(같은 시각이면 id 순). 서버가 돌려주는 시각 글자는 끝자리 0이 빠질 수 있어 글자가 아니라 숫자로 비교한다
   const byTime = (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || (a.id < b.id ? -1 : 1);
