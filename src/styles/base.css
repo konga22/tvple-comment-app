@@ -139,3 +139,6 @@ img { display: block; }
 .sheet .field { background: var(--bg); height: 44px; }
 .sheet .field--nick { width: 96px; flex: none; font-size: var(--fs-small); }
 .sheet__msg { font-size: var(--fs-body); font-weight: 700; padding: var(--s2) 0 0; }
+
+/* 주소가 아직 없는 사진은 깨진 그림 대신 빈 바탕으로 */
+img[src=""] { visibility: hidden; }

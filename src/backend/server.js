@@ -35,9 +35,9 @@ async function signed(paths) {
     });
     if (res.ok) {
       for (const r of await res.json()) {
-        // 성공한 주소는 50분 기억. 파일이 아직 없는 사진(올리는 중)은 10초만 '없음'으로 기억해 폴링마다 다시 묻지 않는다.
+        // 성공한 주소는 50분 기억. 파일이 아직 없는 사진(올리는 중)은 1.5초만 '없음'으로 기억한다(읽기 주기 2초마다 다시 묻고, 올리기가 끝나면 바로 보인다).
         if (r.signedURL) urlCache.set(r.path, { url: `${URL_}/storage/v1${r.signedURL}`, exp: Date.now() + 50 * 60 * 1000 });
-        else urlCache.set(r.path, { url: '', exp: Date.now() + 10 * 1000 });
+        else urlCache.set(r.path, { url: '', exp: Date.now() + 1500 });
       }
     }
   }
