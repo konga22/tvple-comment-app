@@ -5,10 +5,12 @@ import { drawComments } from '../comments.js';
 import { openComposer, openLockSheet, closeSheets, pickPhoto } from '../composer.js';
 import { $ } from '../util.js';
 import { go } from '../router.js';
+import { skipTutorial } from '../tutorial.js';
 
 const inKakao = () => /KAKAOTALK/i.test(navigator.userAgent);
 
 export function invite(root, { code }) {
+  skipTutorial();
   if (serverMode) {
     // 서버 방식: 링크를 열면 가입 없이 바로 방에 들어가고(익명 로그인), 그 방의 사진을 읽는다.
     let off = null;
