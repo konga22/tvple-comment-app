@@ -25,6 +25,9 @@ const CARDS = [
 const IMG = { photo: 'onboarding-1-wake', pin: 'onboarding-2-pin', lock: 'onboarding-3-join', cover: 'onboarding-4-cover' };
 const art = (k) => `<img class="tour__img" src="/illust/${IMG[k]}.webp" width="1040" height="720" alt="" draggable="false" />`;
 
+// 초대 링크로 들어온 사람은 튜토리얼 없이 바로 사진으로 간다. 이 폰은 본 걸로 쳐서, 나중에 홈에 와도 안 뜬다.
+export const skipTutorial = mark;
+
 export function showTutorial(host, { force = false } = {}) {
   if (!host || (!force && seen())) return;
   if (host.querySelector('.tour')) return;
