@@ -66,17 +66,17 @@ export async function renderCard(post) {
   cv.height = H;
   const c = cv.getContext('2d');
 
-  c.fillStyle = '#f5f2eb'; // 종이 보드
+  c.fillStyle = '#15161a'; // 어두운 보드(다크 테마)
   c.fillRect(0, 0, W, H);
 
   // 윗줄: 소환 멘트와 날짜
   c.textBaseline = 'alphabetic';
-  c.fillStyle = '#17171a';
+  c.fillStyle = '#f4f4f2';
   c.font = `800 52px ${FONTD}`;
   let prompt = `"${d.round.prompt || '뭐해?'}"`;
   while (c.measureText(prompt).width > 640 && prompt.length > 4) prompt = `${prompt.slice(0, -2)}…"`;
   c.fillText(prompt, PX, 160);
-  c.fillStyle = '#6b6860';
+  c.fillStyle = '#9a9ca3';
   c.font = `700 34px ${FONTD}`;
   c.textAlign = 'right';
   const dt = new Date(post.ts);
@@ -85,7 +85,7 @@ export async function renderCard(post) {
 
   // 인화지 프레임과 압정
   c.save();
-  c.shadowColor = 'rgba(23,23,26,.18)';
+  c.shadowColor = 'rgba(0,0,0,.6)';
   c.shadowBlur = 36;
   c.shadowOffsetY = 10;
   c.fillStyle = '#fffdf9';
@@ -179,12 +179,12 @@ export async function renderCard(post) {
   c.textBaseline = 'alphabetic';
   c.font = `800 64px ${FONTD}`;
   const nameW = c.measureText('핀핀').width;
-  c.fillStyle = '#ffe63b'; // 형광펜처럼 깔린 노랑
-  roundRect(c, PX - 10, 1730, nameW + 20, 30, 6);
+  c.fillStyle = '#ffd43b'; // 노랑 스티커 위에 앱 이름(어두운 보드에선 형광펜 반쪽이면 글자 위쪽이 묻혀서 통째로 깐다)
+  roundRect(c, PX - 14, 1716, nameW + 28, 80, 10);
   c.fill();
   c.fillStyle = '#17171a';
   c.fillText('핀핀', PX, 1778);
-  c.fillStyle = '#6b6860';
+  c.fillStyle = '#9a9ca3';
   c.font = `500 36px ${FONT}`;
   c.fillText(shortLink(d), PX, 1832);
 

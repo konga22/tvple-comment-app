@@ -6,7 +6,7 @@
 .home__prompt.is-empty { color: var(--ink2); }
 /* 소환 멘트: 마스킹테이프로 붙인 종이 띠 */
 /* 소환 멘트: 종이 띠 (노랑은 하단 버튼만 쓴다) */
-.home__prompt:not(.is-empty) { margin: var(--s2) 0 var(--s1); padding: 12px 14px 11px; background: var(--raised); border-left: 3px solid var(--pin); border-radius: 3px; -webkit-line-clamp: 2; }
+.home__prompt:not(.is-empty) { margin: var(--s2) 2px var(--s1); padding: 12px 14px 11px; background: #f4f1ea; color: #15161a; border-radius: 2px; box-shadow: var(--shadow-print); transform: rotate(-0.8deg); -webkit-line-clamp: 2; }
 
 .home__count { display: flex; align-items: center; gap: 6px; font-size: var(--fs-small); color: var(--ink2); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
 .home__count::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--pin); animation: live 1.4s ease-in-out infinite; }
@@ -78,7 +78,7 @@
 .invite__head { flex: none; padding: var(--s4) var(--s4) var(--s2); display: flex; flex-direction: column; gap: 2px; }
 .invite__head p { margin: 0; }
 .invite__head .h1 { font-size: 20px; }
-.invite__prompt { margin-top: var(--s2) !important; padding: 10px 12px; background: var(--raised); border-left: 3px solid var(--pin); border-radius: 3px; font-family: var(--font-d); font-size: 18px; font-weight: 800; line-height: 1.3; letter-spacing: -0.03em; }
+.invite__prompt { margin-top: var(--s2) !important; padding: 10px 12px; background: #f4f1ea; color: #15161a; border-radius: 2px; box-shadow: var(--shadow-print); transform: rotate(-0.8deg); font-family: var(--font-d); font-size: 18px; font-weight: 800; line-height: 1.3; letter-spacing: -0.03em; }
 .invite__frame { position: relative; flex: none; width: fit-content; max-width: calc(100% - 24px); margin: var(--s2) auto 0; padding: 6px 6px 0; background: var(--card); border-radius: 4px; box-shadow: var(--shadow-print); rotate: -0.6deg; }
 .invite__frame::after { content: ''; position: absolute; top: -5px; left: 50%; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: var(--pin); box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.55), 0 2px 2px rgba(0, 0, 0, 0.3); }
 .invite__frame .photo { width: min(330px, calc((var(--ph) - 270px) * 0.625)); border-radius: 2px; }
@@ -216,10 +216,9 @@
 .more[open] summary::after { content: '−'; }
 .more p { padding-bottom: var(--s3); line-height: 1.6; }
 
-/* 일러스트(종이색 바탕에 그대로 녹는다) */
-.tour__img { display: block; width: 100%; height: auto; aspect-ratio: 1040 / 720; margin: 0 auto; object-fit: contain; user-select: none; }
-.empty__img { display: block; width: min(100%, 300px); height: auto; aspect-ratio: 4 / 3; margin: 0 auto var(--s2); }
-.tour__img, .empty__img { -webkit-mask-image: radial-gradient(ellipse 62% 62% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 62% 62% at 50% 50%, #000 62%, transparent 100%); }
+/* 일러스트: 다크 보드 위에 압정으로 꽂은 인화지 한 장(가장자리를 흐리게 녹이면 어두운 바탕에 뿌옇게 번져서, 흰 틀을 두른 사진처럼 둔다) */
+.tour__img { display: block; width: 92%; height: auto; aspect-ratio: 1040 / 720; margin: 0 auto; object-fit: cover; user-select: none; border: 6px solid #f4f1ea; border-radius: 4px; box-shadow: var(--shadow-print); transform: rotate(-1.2deg); }
+.empty__img { display: block; width: min(86%, 270px); height: auto; aspect-ratio: 4 / 3; margin: 0 auto var(--s3); object-fit: cover; border: 5px solid #f4f1ea; border-radius: 4px; box-shadow: var(--shadow-print); transform: rotate(1deg); }
 
 /* 방 만들기 위쪽: 친구들 방 구경하기(가로로 밀어 보는 칸 3개) */
 .browse { display: flex; flex-direction: column; gap: var(--s2); }

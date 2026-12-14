@@ -42,8 +42,8 @@ img { display: block; }
 .link { font-size: var(--fs-small); color: var(--ink2); font-weight: 700; padding: var(--s2) var(--s1); min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .link:active { color: var(--ink); }
 
-.btn { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 358px; height: var(--btn-h); margin: 0 auto; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 700; border: 1.5px solid var(--ink); box-shadow: 0 4px 0 var(--ink); transition: transform 0.08s ease, box-shadow 0.08s ease; }
-.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.btn { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 358px; height: var(--btn-h); margin: 0 auto; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 700; border: 1.5px solid #000; box-shadow: 0 4px 0 #000; transition: transform 0.08s ease, box-shadow 0.08s ease; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #000; }
 .btn.is-quiet { background: var(--raised); color: var(--ink2); border-color: transparent; box-shadow: none; }
 .btn:disabled { background: var(--raised); color: var(--ink2); cursor: default; border-color: transparent; box-shadow: none; }
 .dock { flex: none; padding: var(--s2) var(--s4) calc(var(--s5) + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: var(--s2); align-items: center; }
@@ -136,7 +136,7 @@ img { display: block; }
 }
 
 /* ---- 아래에서 올라오는 시트 ---- */
-.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--card); box-shadow: 0 -2px 0 var(--ink); border-radius: var(--r-sheet) var(--r-sheet) 0 0; padding: var(--s2) var(--s4) calc(var(--s2) + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: var(--s2); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--card); box-shadow: 0 -1px 0 var(--line), 0 -10px 30px rgba(0, 0, 0, 0.5); border-radius: var(--r-sheet) var(--r-sheet) 0 0; padding: var(--s2) var(--s4) calc(var(--s2) + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: var(--s2); }
 .sheet .btn { height: var(--btn-h); }
 .sheet__msg { word-break: keep-all; }
 .sheet__row { display: flex; gap: var(--s2); align-items: center; }
