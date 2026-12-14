@@ -39,29 +39,11 @@ export function newRoom(root) {
       <div class="topbar"><button class="iconbtn" data-back aria-label="뒤로">${ICON.back}</button></div>
       <div class="scroll">
         <div class="form">
-          <h1 class="h1">방 만들기</h1>
-          ${
-            serverMode && !hasRoom()
-              ? `<div class="browse">
-            <p class="small" style="margin:0">먼저 구경만 해도 돼요. 친구들이 쓰던 방이에요.</p>
-            <div class="browse__list">${demoRoomList.map((r) => `<button class="browse__it" data-browse="${r.key}"><b>${esc(r.name)}</b><span>${esc(r.sub)}</span></button>`).join('')}</div>
-          </div>`
-              : ''
-          }
+          <h1 class="h1">새 방 만들기</h1>
           <div class="form__group">
-            <h2>방 이름</h2>
-            <input class="field" data-name maxlength="12" placeholder="우리 방" />
-            <input class="field" data-my maxlength="8" placeholder="내 이름" value="${esc(d.me.name === '나' ? '' : d.me.name)}" />
+            <input class="field" data-name maxlength="12" placeholder="방 이름 (예: 우리 과 단톡방)" aria-label="방 이름" />
+            <input class="field" data-my maxlength="8" placeholder="내 이름" aria-label="내 이름" value="${esc(d.me.name === '나' ? '' : d.me.name)}" />
           </div>
-          <div class="mini" aria-hidden="true">
-            <p class="mini__title" data-mini>우리 방</p>
-            <div class="mini__row">
-              <i class="mini__print"></i>
-              <i class="mini__print mini__print--2"><b>여기 봐 ㅋㅋ</b></i>
-              <i class="mini__print mini__print--3"></i>
-            </div>
-          </div>
-          <p class="small mini__cap" style="margin:0">이 방이 이렇게 보여요. 매일 사진을 올리고 사진 위에 댓글을 꽂아요.</p>
           <details class="more">
             <summary>방장과 매일 밤 10시는요?</summary>
             <p class="small" style="margin:0">방을 만들면 내가 방장이에요. 방 규칙(댓글 잠금 등)은 만든 뒤 방 설정에서 바꿔요. 매일 밤 10시에 오늘의 표지가 정해지고, 표지 주인이 다음 날 호스트가 돼요.</p>
@@ -70,10 +52,7 @@ export function newRoom(root) {
       </div>
       <footer class="dock"><button class="btn" data-create>방 만들기</button></footer>
     </section>`;
-  const mini = root.querySelector('[data-mini]');
-  root.querySelector('[data-name]').addEventListener('input', (e) => (mini.textContent = e.target.value.trim() || '우리 방')); // 보드 제목에 실시간 반영
-  root.querySelector('[data-back]').addEventListener('click', () => (history.length > 1 ? history.back() : go('#/')));
-  root.querySelectorAll('[data-browse]').forEach((b) => b.addEventListener('click', () => enterBrowse(b.dataset.browse)));
+  root.querySelector('[data-back]').addEventListener('click', () => go(serverMode && !hasRoom() ? '#/hello' : '#/'));
   root.querySelector('[data-create]').addEventListener('click', async () => {
     try {
       await createRoom({ name: root.querySelector('[data-name]').value, myName: root.querySelector('[data-my]').value });

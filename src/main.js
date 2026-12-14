@@ -15,10 +15,12 @@ import { invite } from './screens/invite.js';
 import { result } from './screens/result.js';
 import { past } from './screens/past.js';
 import { launch } from './screens/launch.js';
+import { hello } from './screens/hello.js';
 
 route('/', home);
 route('/photo/:id', detail);
 route('/new', newRoom);
+route('/hello', hello);
 route('/owner-code', ownerCode);
 route('/settings', settings);
 route('/wake', (r) => wakeScreen(r, {}));
@@ -40,8 +42,8 @@ const boot = async () => {
     app.querySelector('[data-retry]').addEventListener('click', boot);
     return;
   }
-  // 서버 방식인데 방이 없으면 방 만들기로 보낸다(초대 링크와 방 만들기는 그대로 연다)
-  if (serverMode && !hasRoom() && !/^#\/(new|i\/)/.test(location.hash)) location.hash = '#/new';
+  // 서버 방식인데 방이 없으면 첫 화면으로 보낸다(초대 링크·방 만들기·첫 화면은 그대로 연다)
+  if (serverMode && !hasRoom() && !/^#\/(new|hello|i\/)/.test(location.hash)) location.hash = '#/hello';
   start(document.getElementById('app'));
 };
 boot();
