@@ -1,5 +1,5 @@
 // 방 만들기와 방 설정(방장만 바꿈, 다른 멤버는 읽기 전용). 개인 설정은 me.js. 호스트(그날 1등)와 방장(방을 만든 사람)은 다른 역할이다.
-import { get, demoOn, demoAnnounce, demoReset, setRoomSetting, isRoomOwner, createRoom, nameOf, transferOwner, recoverOwner } from '../store.js';
+import { get, serverMode, hasRoom, demoRoomList, enterBrowse, demoOn, demoAnnounce, demoReset, setRoomSetting, isRoomOwner, createRoom, nameOf, transferOwner, recoverOwner } from '../store.js';
 import { esc, toast } from '../util.js';
 import { av } from '../avatar.js';
 import { openConfirm } from '../composer.js';
@@ -40,6 +40,14 @@ export function newRoom(root) {
       <div class="scroll">
         <div class="form">
           <h1 class="h1">방 만들기</h1>
+          ${
+            serverMode && !hasRoom()
+              ? `<div class="browse">
+            <p class="small" style="margin:0">먼저 구경만 해도 돼요. 친구들이 쓰던 방이에요.</p>
+            <div class="browse__list">${demoRoomList.map((r) => `<button class="browse__it" data-browse="${r.key}"><b>${esc(r.name)}</b><span>${esc(r.sub)}</span></button>`).join('')}</div>
+          </div>`
+              : ''
+          }
           <div class="form__group">
             <h2>방 이름</h2>
             <input class="field" data-name maxlength="12" placeholder="우리 방" />
@@ -65,6 +73,7 @@ export function newRoom(root) {
   const mini = root.querySelector('[data-mini]');
   root.querySelector('[data-name]').addEventListener('input', (e) => (mini.textContent = e.target.value.trim() || '우리 방')); // 보드 제목에 실시간 반영
   root.querySelector('[data-back]').addEventListener('click', () => (history.length > 1 ? history.back() : go('#/')));
+  root.querySelectorAll('[data-browse]').forEach((b) => b.addEventListener('click', () => enterBrowse(b.dataset.browse)));
   root.querySelector('[data-create]').addEventListener('click', async () => {
     try {
       await createRoom({ name: root.querySelector('[data-name]').value, myName: root.querySelector('[data-my]').value });

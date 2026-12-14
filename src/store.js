@@ -5,10 +5,34 @@ import { uid } from './util.js';
 import * as sv from './backend/server.js';
 import { toast } from './util.js';
 import { sk } from './slot.js';
+import { buildDemo, ROOMS as DEMO_ROOMS } from './demoData.js';
 const toastErr = (m) => toast(m);
 
 // 서버 방식: .env.local 에 Supabase 값이 있을 때만 켜진다. 없으면 아래 localStorage 시제품 그대로.
-export const serverMode = sv.enabled;
+// 구경하기: 처음 연 사람이 앱에 실린 목데이터 방(src/demoData.js)을 서버 없이 둘러본다. 이 탭에서만 켜지고, 바뀐 것은 저장하지 않는다.
+const BROWSE = sk('tvple-browse');
+let browseKey = '';
+try {
+  browseKey = sessionStorage.getItem(BROWSE) || '';
+} catch {}
+if (browseKey && !DEMO_ROOMS.some((r) => r.key === browseKey)) browseKey = '';
+export const browsing = !!browseKey;
+export const demoRoomList = DEMO_ROOMS.map((r) => ({ key: r.key, name: r.name, sub: r.sub }));
+export function enterBrowse(key) {
+  try {
+    sessionStorage.setItem(BROWSE, key);
+  } catch {}
+  location.hash = '#/';
+  location.reload();
+}
+export function leaveBrowse() {
+  try {
+    sessionStorage.removeItem(BROWSE);
+  } catch {}
+  location.hash = '#/new';
+  location.reload();
+}
+export const serverMode = sv.enabled && !browsing;
 
 const KEY = sk('tvple-proto-v1');
 const HOUR = 3600 * 1000;
@@ -16,7 +40,7 @@ export const AUTO_OPEN_TEXT = '오늘 호스트 잠수! 아무나 첫 컷 던져
 
 let data = null;
 try {
-  data = serverMode ? null : JSON.parse(localStorage.getItem(KEY) || 'null');
+  data = browsing ? buildDemo(browseKey) : serverMode ? null : JSON.parse(localStorage.getItem(KEY) || 'null');
 } catch {
   data = null;
 }
@@ -32,7 +56,7 @@ export const subscribe = (f) => {
 export let saveFailed = false;
 
 function persist() {
-  if (serverMode) return; // 서버가 기준이라 이 폰에는 저장하지 않는다
+  if (serverMode || browsing) return; // 서버가 기준이라 이 폰에는 저장하지 않는다. 구경 중인 것도 저장하지 않는다
   try {
     localStorage.setItem(KEY, JSON.stringify(data));
     saveFailed = false;
@@ -156,7 +180,7 @@ export async function setNotify(on) {
 
 export function resetAll() {
   if (serverMode) return;
-  data = seed();
+  data = browsing ? buildDemo(browseKey) : seed();
   persist();
   subs.forEach((f) => f(data));
 }

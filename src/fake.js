@@ -69,7 +69,7 @@ export function randomNick() {
   return `${a[Math.floor(Math.random() * a.length)]} ${b[Math.floor(Math.random() * b.length)]}`;
 }
 
-function deviceId() {
+export function deviceId() {
   let id = '';
   try {
     id = localStorage.getItem(sk('tvple-device')) || '';
