@@ -1,0 +1,29 @@
+diff -ruN a/src/screens/invite.js b/src/screens/invite.js
+--- a/src/screens/invite.js	2026-12-14 15:46:46
++++ b/src/screens/invite.js	2026-12-14 15:46:46
+@@ -5,10 +5,12 @@
+ import { openComposer, openLockSheet, closeSheets, pickPhoto } from '../composer.js';
+ import { $ } from '../util.js';
+ import { go } from '../router.js';
++import { skipTutorial } from '../tutorial.js';
+ 
+ const inKakao = () => /KAKAOTALK/i.test(navigator.userAgent);
+ 
+ export function invite(root, { code }) {
++  skipTutorial();
+   if (serverMode) {
+     // 서버 방식: 링크를 열면 가입 없이 바로 방에 들어가고(익명 로그인), 그 방의 사진을 읽는다.
+     let off = null;
+diff -ruN a/src/tutorial.js b/src/tutorial.js
+--- a/src/tutorial.js	2026-12-14 15:46:46
++++ b/src/tutorial.js	2026-12-14 15:46:46
+@@ -29,6 +29,9 @@
+   return '<div class="tour__art tour__art--photo"><i></i><i></i><i></i><i></i></div>';
+ };
+ 
++// 초대 링크로 들어온 사람은 튜토리얼 없이 바로 사진으로 간다. 이 폰은 본 걸로 쳐서, 나중에 홈에 와도 안 뜬다.
++export const skipTutorial = mark;
++
+ export function showTutorial(host, { force = false } = {}) {
+   if (!host || (!force && seen())) return;
+   if (host.querySelector('.tour')) return;
