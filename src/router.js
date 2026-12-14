@@ -34,7 +34,7 @@ export function render() {
     const m = path.match(r.re);
     if (m) {
       const params = {};
-      r.keys.forEach((k, i) => (params[k] = decodeURIComponent(m[i + 1])));
+      r.keys.forEach((k, i) => { try { params[k] = decodeURIComponent(m[i + 1]); } catch { params[k] = m[i + 1]; } });   // 깨진 %가 든 링크에서도 화면이 멈추지 않게
       root.innerHTML = '';
       try {
         cleanup = r.render(root, params) || null;
