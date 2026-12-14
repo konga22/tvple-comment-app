@@ -151,3 +151,6 @@ export function resetDevice() {
   location.hash = '';
   location.reload();
 }
+
+// 글자 n개로 자르기. slice는 이모지를 반쪽(\ud83d)으로 잘라 ?가 뜨고 저장이 거절될 수 있어 글자 단위로 자른다.
+export const cut = (s, n) => Array.from(String(s ?? '')).slice(0, n).join('');
