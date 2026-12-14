@@ -3,7 +3,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/screens.css';
 import { route, start, go } from './router.js';
-import { get, subscribe, serverMode, hasRoom, hasLoaded, initServer, tick, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll, demoOn, demoAnnounce, demoReset } from './store.js';
+import { get, subscribe, serverMode, hasRoom, hasLoaded, initServer, browsing, leaveBrowse, tick, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll, demoOn, demoAnnounce, demoReset } from './store.js';
 import { resetDevice } from './util.js';
 import { mountInAppBar } from './inapp.js';
 import { home } from './screens/home.js';
@@ -46,6 +46,18 @@ const boot = async () => {
 };
 boot();
 mountInAppBar(); // 카톡 인앱일 때만 맨 위에 얇은 안내 한 줄
+// 구경하기 중이면 맨 위에 얇은 한 줄: 여기서 한 건 이 폰에만 남고, 나가면 방 만들기로 돌아간다
+if (browsing) {
+  const phone = document.getElementById('phone');
+  if (phone && !phone.querySelector('.inbar')) {
+    const bar = document.createElement('div');
+    bar.className = 'inbar';
+    bar.innerHTML = '<span class="inbar__t">구경 중이에요 · 여기서 한 건 이 폰에만 남아요</span><button class="inbar__go" data-leave>내 방 만들기</button>';
+    phone.appendChild(bar);
+    phone.classList.add('has-inbar');
+    bar.querySelector('[data-leave]').addEventListener('click', leaveBrowse);
+  }
+}
 
 // 두 폰 화면(src/duo.js) 안에서 열렸을 때: 방 코드와 내 id를 맨 위 창에 알려 준다(초대 버튼·머리줄용). 맨 위 창 출처를 알 때만 보낸다.
 if (window.top !== window) {

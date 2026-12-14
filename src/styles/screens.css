@@ -173,3 +173,12 @@
 .tour__dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--chip); transition: width 0.2s ease, background 0.2s ease; }
 .tour__dots i.is-on { width: 22px; background: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .tour__dots i { transition: none; } .tour__track { scroll-behavior: auto; } }
+
+/* 방 만들기 위쪽: 친구들 방 구경하기(가로로 밀어 보는 칸 3개) */
+.browse { display: flex; flex-direction: column; gap: var(--s2); }
+.browse__list { display: flex; gap: var(--s2); overflow-x: auto; margin: 0 calc(var(--s4) * -1); padding: 0 var(--s4); scrollbar-width: none; }
+.browse__list::-webkit-scrollbar { display: none; }
+.browse__it { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: var(--s2) var(--s3); text-align: left; border-radius: var(--r-chip); background: var(--raised); }
+.browse__it b { font-weight: 700; font-size: 15px; }
+.browse__it span { font-size: var(--fs-small); color: var(--ink2); }
+.browse__it:active { transform: translateY(2px); }
