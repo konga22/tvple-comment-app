@@ -1,0 +1,339 @@
+diff -ruN -x dist -x node_modules -x .env.local -x demo pristine/src/demoData.js mainco/src/demoData.js
+--- pristine/src/demoData.js	1970-01-01 09:00:00
++++ mainco/src/demoData.js	2026-12-14 11:07:45
+@@ -0,0 +1,159 @@
++// "친구들 방 구경하기"에 쓰는 목데이터. 서버를 건드리지 않고 앱에 실려 있다(설계: docs/목데이터.md).
++// 이 파일은 순수 데이터와 만드는 함수뿐이라 tools/demo-rooms.js(서버 방 만들기)도 같은 것을 읽는다.
++// 사진은 public/demo/<파일>.jpg(5:8로 잘라 둔 것, tools/crop-demo.sh). PHOTOS_READY=false 로 두면 사진 대신 임시 그림을 쓴다(사진이 없을 때만).
++import { fakePhoto, deviceId } from './fake.js';
++import { uid } from './util.js';
++
++export const PHOTOS_READY = true;
++const TEMP_KINDS = ['desk', 'ramen', 'lecture', 'cat'];
++
++const MIN = 60 * 1000;
++const HOUR = 60 * MIN;
++const DAY = 24 * HOUR;
++
++// 댓글: [쓴 사람, x, y, 글, 모양]  (x·y는 5:8로 자른 사진 위 0~1. 사진 속 물건 위치에 맞춘 값이다)
++// 오늘 사진: { file, by, ago(분), hearts, cm }   지난 표지: { file, by, daysAgo, prompt, cm }
++export const ROOMS = [
++  {
++    key: 'jeju',
++    name: '제주 졸업여행',
++    sub: '친구 5명 · 오늘 5컷',
++    prompt: '지금 어디야? 바로 찍어',
++    members: ['민수', '지수', '하늘', '보람', '도윤'],
++    today: [
++      { file: 'jeju-coast-car', by: '민수', ago: 120, hearts: 3, cm: [['지수', 0.25, 0.8, '운전 누가 함?', 'arrow'], ['하늘', 0.88, 0.33, '바다 색 실화냐 ㅋㅋ', 'stamp'], ['보람', 0.37, 0.4, '귤 방향제 몇 갠데 ㅋㅋ', 'barrage'], ['도윤', 0.65, 0.52, '민수 졸음운전 각', 'arrow'], ['지수', 0.7, 0.12, '이때 비 왔지?', 'barrage']] },
++      { file: 'jeju-tangerine-stand', by: '지수', ago: 95, hearts: 2, cm: [['하늘', 0.75, 0.3, '사장님 서비스 받았냐', 'arrow'], ['민수', 0.2, 0.25, '한 봉지 만원 ㅋㅋ', 'stamp'], ['도윤', 0.55, 0.6, '쪼그려 앉은 거 귀엽다', 'arrow'], ['보람', 0.17, 0.52, '나 먹어봄 달아', 'barrage']] },
++      { file: 'jeju-pork-grill', by: '하늘', ago: 70, hearts: 4, cm: [['민수', 0.42, 0.52, '지금 뒤집어야 함!!', 'arrow'], ['지수', 0.72, 0.42, '껍질 바삭각', 'stamp'], ['보람', 0.1, 0.82, '소주 벌써 두 병째', 'barrage'], ['도윤', 0.15, 0.15, '쌈 싸서 먹여줘', 'arrow'], ['민수', 0.5, 0.72, '이거 먹으러 온 거임', 'barrage'], ['지수', 0.7, 0.25, '찍지 말고 먹어 ㅋㅋ', 'stamp']] },
++      { file: 'jeju-car-sleep', by: '보람', ago: 40, hearts: 1, cm: [['민수', 0.45, 0.45, '쟤네 또 잔다', 'arrow'], ['하늘', 0.55, 0.58, '목 꺾인 거 봐 ㅋㅋ', 'arrow'], ['지수', 0.85, 0.28, '일어나면 도착이다', 'barrage']] },
++      { file: 'jeju-guesthouse-night', by: '도윤', ago: 12, hearts: 0, cm: [['하늘', 0.1, 0.82, '슬리퍼 누가 내 거 신음', 'arrow']] },
++    ],
++    past: [
++      { file: 'jeju-beach-feet', by: '지수', daysAgo: 1, prompt: '오늘 바다 보여줘', cm: [['민수', 0.45, 0.72, '저 발 누구 거야', 'arrow'], ['보람', 0.2, 0.7, '내 발이 제일 하얗네', 'stamp'], ['도윤', 0.5, 0.55, '물 차갑다며 ㅋㅋ', 'barrage']] },
++      { file: 'jeju-airport-hands', by: '민수', daysAgo: 3, prompt: '공항 도착 인증', cm: [['지수', 0.4, 0.25, '다들 캐리어 큼 ㅋㅋ', 'barrage'], ['하늘', 0.6, 0.55, '첫날 텐션 미쳤네', 'arrow'], ['보람', 0.5, 0.08, '벌써 돌아가고 싶다', 'stamp']] },
++    ],
++  },
++  {
++    key: 'mt',
++    name: '과 동기 MT',
++    sub: '친구 4명 · 오늘 4컷',
++    prompt: '지금 뭐해? 바로 찍어',
++    members: ['서연', '태오', '예린', '하준'],
++    today: [
++      { file: 'mt-bbq-night', by: '태오', ago: 50, hearts: 3, cm: [['하준', 0.4, 0.77, '불 조절 누가 함', 'arrow'], ['서연', 0.45, 0.33, '고기 타는 냄새 여기까지 옴', 'barrage'], ['예린', 0.35, 0.82, '숯불 분위기 ㅇㅈ', 'stamp'], ['하준', 0.2, 0.55, '집게 내놔 ㅋㅋ', 'arrow'], ['서연', 0.55, 0.12, '이 와중에 감성샷?', 'barrage']] },
++      { file: 'mt-boardgame', by: '서연', ago: 30, hearts: 2, cm: [['태오', 0.5, 0.45, '누가 판 뒤엎었냐', 'arrow'], ['예린', 0.4, 0.13, '과자 벌써 다 먹음', 'barrage'], ['하준', 0.85, 0.55, '저 손 내 거 아님', 'arrow'], ['태오', 0.33, 0.6, '내가 이기고 있었음', 'stamp']] },
++      { file: 'mt-ramyeon-morning', by: '예린', ago: 8, hearts: 1, cm: [['서연', 0.25, 0.75, '해장 라면 인정', 'stamp'], ['태오', 0.5, 0.42, '나도 하나 남겨', 'arrow']] },
++      { file: 'mt-floor-sleep', by: '하준', ago: 3, hearts: 0, cm: [] },
++    ],
++    past: [
++      { file: 'mt-bus-window', by: '서연', daysAgo: 1, prompt: '출발 인증', cm: [['태오', 0.6, 0.6, '버스에서 벌써 잔다', 'arrow'], ['예린', 0.7, 0.3, '산이 왜 이리 흐려', 'barrage'], ['하준', 0.7, 0.78, '나 멀미 중', 'stamp']] },
++      { file: 'mt-hands-lawn', by: '예린', daysAgo: 2, prompt: '단체 파이팅', cm: [['서연', 0.6, 0.45, '손 열두 개 아니냐', 'arrow'], ['태오', 0.85, 0.75, '이거 누구 손이야', 'barrage'], ['하준', 0.2, 0.1, '잔디에서 뭐함', 'arrow'], ['서연', 0.25, 0.75, '이때가 제일 멀쩡', 'stamp']] },
++    ],
++  },
++  {
++    key: 'bday',
++    name: '수아 생일',
++    sub: '친구 4명 · 오늘 4컷',
++    prompt: '오늘 수아 뭐해? 바로 찍어',
++    members: ['유진', '수아', '다은', '지후'],
++    today: [
++      { file: 'bday-cake-candles', by: '유진', ago: 60, hearts: 4, cm: [['수아', 0.5, 0.3, '촛불 끄기 전에 소원!!', 'arrow'], ['다은', 0.7, 0.5, '딸기 몇 개 올렸냐', 'barrage'], ['지후', 0.3, 0.68, '이거 직접 만든 거?', 'arrow'], ['다은', 0.82, 0.3, '수아 울어?', 'stamp'], ['지후', 0.72, 0.72, '케이크 각 잡았네', 'barrage'], ['수아', 0.2, 0.5, '한 입만', 'arrow']] },
++      { file: 'bday-gift-pile', by: '다은', ago: 45, hearts: 2, cm: [['유진', 0.55, 0.75, '내 선물 어디 있음', 'arrow'], ['지후', 0.35, 0.38, '리본 색 미쳤다', 'stamp'], ['수아', 0.85, 0.55, '저거 다 열어 봄?', 'barrage']] },
++      { file: 'bday-miyeokguk', by: '수아', ago: 20, hearts: 2, cm: [['유진', 0.4, 0.65, '생일 미역국은 지켜야지', 'stamp'], ['다은', 0.45, 0.55, '엄마가 해줌?', 'arrow'], ['지후', 0.7, 0.42, '반찬 소박하다 ㅋㅋ', 'barrage'], ['유진', 0.6, 0.82, '숟가락 두 개는 누구 거', 'arrow']] },
++      { file: 'bday-balloons', by: '지후', ago: 6, hearts: 0, cm: [['다은', 0.5, 0.4, '풍선 불다 쓰러질 뻔 ㅋㅋ', 'barrage']] },
++    ],
++    past: [
++      { file: 'bday-cafe-dessert', by: '다은', daysAgo: 1, prompt: '생일 전날 카페', cm: [['유진', 0.6, 0.52, '케이크 두 조각 아니냐', 'arrow'], ['수아', 0.82, 0.72, '커피 얼음 다 녹음', 'barrage'], ['지후', 0.6, 0.2, '햇빛 맛집', 'stamp']] },
++      { file: 'bday-polaroid-wall', by: '수아', daysAgo: 4, prompt: '작년 사진 꺼내기', cm: [['유진', 0.3, 0.5, '이 벽 뭐야 감성', 'arrow'], ['다은', 0.7, 0.45, '사진 어디서 뽑음', 'barrage'], ['지후', 0.5, 0.18, '저 전구 사자', 'stamp']] },
++    ],
++  },
++];
++
++const photoSrc = (file, i) => (PHOTOS_READY ? `/demo/${file}.jpg` : fakePhoto(TEMP_KINDS[i % TEMP_KINDS.length], ''));
++
++function nextAt22(from) {
++  const d = new Date(from);
++  d.setHours(22, 0, 0, 0);
++  if (+d <= from) d.setDate(d.getDate() + 1);
++  return +d;
++}
++
++// 방 하나를 앱의 상태 모양(fake.js의 seed()와 같은 모양)으로 만든다. 방문자는 '나'이고 오늘 아직 안 올렸다.
++export function buildDemo(key, now = Date.now()) {
++  const R = ROOMS.find((r) => r.key === key) || ROOMS[0];
++  const me = { id: deviceId(), name: '나', joined: true };
++  const mem = R.members.map((name, i) => ({ id: `m_${R.key}_${i}`, name }));
++  const idOf = (name) => (mem.find((m) => m.name === name) || mem[0]).id;
++  const posts = [];
++  const comments = [];
++  const history = [];
++  const addCm = (post, list, from, cap) => {
++    list.forEach(([who, x, y, text, style], i) => {
++      const at = Math.min(from + (3 + i * 4) * MIN, cap - 30 * 1000);
++      comments.push({ id: uid(), postId: post.id, authorId: idOf(who), name: who, x, y, text, style, ts: at, taste: false });
++    });
++  };
++  R.today.forEach((p, i) => {
++    const post = {
++      id: `d_${R.key}_${i}`,
++      roundId: 'r1',
++      authorId: idOf(p.by),
++      img: photoSrc(p.file, i),
++      hearts: mem.slice(0, p.hearts).map((m) => m.id),
++      saveOpen: false,
++      commentsOn: true,
++      ts: now - p.ago * MIN,
++    };
++    posts.push(post);
++    addCm(post, p.cm, post.ts, now);
++  });
++  R.past.forEach((p, i) => {
++    const roundId = `r0_${i}`;
++    const at = now - p.daysAgo * DAY;
++    const post = {
++      id: `d_${R.key}_p${i}`,
++      roundId,
++      authorId: idOf(p.by),
++      img: photoSrc(p.file, R.today.length + i),
++      hearts: mem.slice(0, 2 + (i % 2)).map((m) => m.id),
++      saveOpen: false,
++      commentsOn: true,
++      ts: at,
++    };
++    posts.push(post);
++    addCm(post, p.cm, at, at + 2 * HOUR);
++    history.push({ roundId, postId: post.id, prompt: p.prompt, at });
++  });
++  history.sort((a, b) => a.at - b.at);
++  const first = Math.min(...R.today.map((p) => now - p.ago * MIN));
++  return {
++    v: 1,
++    demo: true,
++    browse: R.key,
++    me,
++    room: {
++      id: `room_${R.key}`,
++      code: `demo${R.key}`,
++      name: R.name,
++      lock: true,
++      ownerControl: true,
++      ownerId: mem[0].id,
++      recoveryCode: '0000',
++      members: [...mem, { id: me.id, name: me.name }],
++    },
++    round: {
++      id: 'r1',
++      hostId: mem[0].id,
++      prompt: R.prompt,
++      topic: '',
++      status: 'open',
++      createdAt: first - 12 * HOUR,
++      openedAt: first - 10 * MIN,
++      autoOpenAt: first - 10 * MIN,
++      announceAt: nextAt22(now),
++      winnerPostId: null,
++    },
++    posts,
++    comments,
++    history,
++  };
++}
+diff -ruN -x dist -x node_modules -x .env.local -x demo pristine/src/fake.js mainco/src/fake.js
+--- pristine/src/fake.js	2026-12-14 03:41:34
++++ mainco/src/fake.js	2026-12-14 10:53:31
+@@ -69,7 +69,7 @@
+   return `${a[Math.floor(Math.random() * a.length)]} ${b[Math.floor(Math.random() * b.length)]}`;
+ }
+ 
+-function deviceId() {
++export function deviceId() {
+   let id = '';
+   try {
+     id = localStorage.getItem(sk('tvple-device')) || '';
+diff -ruN -x dist -x node_modules -x .env.local -x demo pristine/src/main.js mainco/src/main.js
+--- pristine/src/main.js	2026-12-14 03:41:34
++++ mainco/src/main.js	2026-12-14 10:53:31
+@@ -3,7 +3,7 @@
+ import './styles/base.css';
+ import './styles/screens.css';
+ import { route, start, go } from './router.js';
+-import { get, subscribe, serverMode, hasRoom, hasLoaded, initServer, tick, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll, demoOn, demoAnnounce, demoReset } from './store.js';
++import { get, subscribe, serverMode, hasRoom, hasLoaded, initServer, browsing, leaveBrowse, tick, update, normalize, announceNow, startNextRound, makeHostSleep, addFakePost, resetAll, demoOn, demoAnnounce, demoReset } from './store.js';
+ import { resetDevice } from './util.js';
+ import { mountInAppBar } from './inapp.js';
+ import { home } from './screens/home.js';
+@@ -46,6 +46,18 @@
+ };
+ boot();
+ mountInAppBar(); // 카톡 인앱일 때만 맨 위에 얇은 안내 한 줄
++// 구경하기 중이면 맨 위에 얇은 한 줄: 여기서 한 건 이 폰에만 남고, 나가면 방 만들기로 돌아간다
++if (browsing) {
++  const phone = document.getElementById('phone');
++  if (phone && !phone.querySelector('.inbar')) {
++    const bar = document.createElement('div');
++    bar.className = 'inbar';
++    bar.innerHTML = '<span class="inbar__t">구경 중이에요 · 여기서 한 건 이 폰에만 남아요</span><button class="inbar__go" data-leave>내 방 만들기</button>';
++    phone.appendChild(bar);
++    phone.classList.add('has-inbar');
++    bar.querySelector('[data-leave]').addEventListener('click', leaveBrowse);
++  }
++}
+ 
+ // 두 폰 화면(src/duo.js) 안에서 열렸을 때: 방 코드와 내 id를 맨 위 창에 알려 준다(초대 버튼·머리줄용). 맨 위 창 출처를 알 때만 보낸다.
+ if (window.top !== window) {
+diff -ruN -x dist -x node_modules -x .env.local -x demo pristine/src/screens/room.js mainco/src/screens/room.js
+--- pristine/src/screens/room.js	2026-12-14 03:41:34
++++ mainco/src/screens/room.js	2026-12-14 10:53:37
+@@ -1,5 +1,5 @@
+ // 방 만들기와 방 설정(방장만 바꿈, 다른 멤버는 읽기 전용). 개인 설정은 me.js. 호스트(그날 1등)와 방장(방을 만든 사람)은 다른 역할이다.
+-import { get, demoOn, demoAnnounce, demoReset, setRoomSetting, isRoomOwner, createRoom, nameOf, transferOwner, recoverOwner } from '../store.js';
++import { get, serverMode, hasRoom, demoRoomList, enterBrowse, demoOn, demoAnnounce, demoReset, setRoomSetting, isRoomOwner, createRoom, nameOf, transferOwner, recoverOwner } from '../store.js';
+ import { esc, toast } from '../util.js';
+ import { av } from '../avatar.js';
+ import { openConfirm } from '../composer.js';
+@@ -40,6 +40,14 @@
+       <div class="scroll">
+         <div class="form">
+           <h1 class="h1">방 만들기</h1>
++          ${
++            serverMode && !hasRoom()
++              ? `<div class="browse">
++            <p class="small" style="margin:0">먼저 구경만 해도 돼요. 친구들이 쓰던 방이에요.</p>
++            <div class="browse__list">${demoRoomList.map((r) => `<button class="browse__it" data-browse="${r.key}"><b>${esc(r.name)}</b><span>${esc(r.sub)}</span></button>`).join('')}</div>
++          </div>`
++              : ''
++          }
+           <div class="form__group">
+             <h2>방 이름</h2>
+             <input class="field" data-name maxlength="12" placeholder="우리 방" />
+@@ -51,6 +59,7 @@
+       <footer class="dock"><button class="btn" data-create>방 만들기</button></footer>
+     </section>`;
+   root.querySelector('[data-back]').addEventListener('click', () => (history.length > 1 ? history.back() : go('#/')));
++  root.querySelectorAll('[data-browse]').forEach((b) => b.addEventListener('click', () => enterBrowse(b.dataset.browse)));
+   root.querySelector('[data-create]').addEventListener('click', async () => {
+     try {
+       await createRoom({ name: root.querySelector('[data-name]').value, myName: root.querySelector('[data-my]').value });
+diff -ruN -x dist -x node_modules -x .env.local -x demo pristine/src/store.js mainco/src/store.js
+--- pristine/src/store.js	2026-12-14 03:41:34
++++ mainco/src/store.js	2026-12-14 10:53:31
+@@ -5,10 +5,34 @@
+ import * as sv from './backend/server.js';
+ import { toast } from './util.js';
+ import { sk } from './slot.js';
++import { buildDemo, ROOMS as DEMO_ROOMS } from './demoData.js';
+ const toastErr = (m) => toast(m);
+ 
+ // 서버 방식: .env.local 에 Supabase 값이 있을 때만 켜진다. 없으면 아래 localStorage 시제품 그대로.
+-export const serverMode = sv.enabled;
++// 구경하기: 처음 연 사람이 앱에 실린 목데이터 방(src/demoData.js)을 서버 없이 둘러본다. 이 탭에서만 켜지고, 바뀐 것은 저장하지 않는다.
++const BROWSE = sk('tvple-browse');
++let browseKey = '';
++try {
++  browseKey = sessionStorage.getItem(BROWSE) || '';
++} catch {}
++if (browseKey && !DEMO_ROOMS.some((r) => r.key === browseKey)) browseKey = '';
++export const browsing = !!browseKey;
++export const demoRoomList = DEMO_ROOMS.map((r) => ({ key: r.key, name: r.name, sub: r.sub }));
++export function enterBrowse(key) {
++  try {
++    sessionStorage.setItem(BROWSE, key);
++  } catch {}
++  location.hash = '#/';
++  location.reload();
++}
++export function leaveBrowse() {
++  try {
++    sessionStorage.removeItem(BROWSE);
++  } catch {}
++  location.hash = '#/new';
++  location.reload();
++}
++export const serverMode = sv.enabled && !browsing;
+ 
+ const KEY = sk('tvple-proto-v1');
+ const HOUR = 3600 * 1000;
+@@ -16,7 +40,7 @@
+ 
+ let data = null;
+ try {
+-  data = serverMode ? null : JSON.parse(localStorage.getItem(KEY) || 'null');
++  data = browsing ? buildDemo(browseKey) : serverMode ? null : JSON.parse(localStorage.getItem(KEY) || 'null');
+ } catch {
+   data = null;
+ }
+@@ -32,7 +56,7 @@
+ export let saveFailed = false;
+ 
+ function persist() {
+-  if (serverMode) return; // 서버가 기준이라 이 폰에는 저장하지 않는다
++  if (serverMode || browsing) return; // 서버가 기준이라 이 폰에는 저장하지 않는다. 구경 중인 것도 저장하지 않는다
+   try {
+     localStorage.setItem(KEY, JSON.stringify(data));
+     saveFailed = false;
+@@ -156,7 +180,7 @@
+ 
+ export function resetAll() {
+   if (serverMode) return;
+-  data = seed();
++  data = browsing ? buildDemo(browseKey) : seed();
+   persist();
+   subs.forEach((f) => f(data));
+ }
+diff -ruN -x dist -x node_modules -x .env.local -x demo pristine/src/styles/screens.css mainco/src/styles/screens.css
+--- pristine/src/styles/screens.css	2026-12-14 03:41:34
++++ mainco/src/styles/screens.css	2026-12-14 10:53:37
+@@ -173,3 +173,12 @@
+ .tour__dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--chip); transition: width 0.2s ease, background 0.2s ease; }
+ .tour__dots i.is-on { width: 22px; background: var(--accent); }
+ @media (prefers-reduced-motion: reduce) { .tour__dots i { transition: none; } .tour__track { scroll-behavior: auto; } }
++
++/* 방 만들기 위쪽: 친구들 방 구경하기(가로로 밀어 보는 칸 3개) */
++.browse { display: flex; flex-direction: column; gap: var(--s2); }
++.browse__list { display: flex; gap: var(--s2); overflow-x: auto; margin: 0 calc(var(--s4) * -1); padding: 0 var(--s4); scrollbar-width: none; }
++.browse__list::-webkit-scrollbar { display: none; }
++.browse__it { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: var(--s2) var(--s3); text-align: left; border-radius: var(--r-chip); background: var(--raised); }
++.browse__it b { font-weight: 700; font-size: 15px; }
++.browse__it span { font-size: var(--fs-small); color: var(--ink2); }
++.browse__it:active { transform: translateY(2px); }
+diff -ruN -x dist -x node_modules -x .env.local -x demo pristine/tools/crop-demo.sh mainco/tools/crop-demo.sh
+--- pristine/tools/crop-demo.sh	1970-01-01 09:00:00
++++ mainco/tools/crop-demo.sh	2026-12-14 11:07:45
+@@ -0,0 +1,14 @@
++#!/bin/sh
++# public/demo/*.jpg 를 가운데 기준 5:8(800×1280)로 잘라 그 자리에 다시 쓴다. 앱이 올린 사진을 자르는 방식(src/util.js cropPhoto)과 같다.
++# 이미 800×1280이면 건너뛴다(여러 번 돌려도 안전). 쓰는 것은 macOS 기본 sips 하나.
++cd "$(dirname "$0")/../public/demo" || exit 1
++for f in *.jpg; do
++  [ -e "$f" ] || { echo "public/demo 에 jpg가 없어요"; exit 1; }
++  w=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')
++  h=$(sips -g pixelHeight "$f" | awk '/pixelHeight/{print $2}')
++  if [ "$w" = 800 ] && [ "$h" = 1280 ]; then echo "건너뜀 $f"; continue; fi
++  # 5:8 로 자를 크기(긴 변 기준): 너무 넓으면 가로를, 너무 길면 세로를 줄인다
++  cw=$(( h * 5 / 8 )); ch=$h
++  if [ "$cw" -gt "$w" ]; then cw=$w; ch=$(( w * 8 / 5 )); fi
++  sips --cropToHeightWidth "$ch" "$cw" "$f" >/dev/null && sips --resampleHeightWidth 1280 800 -s formatOptions 70 "$f" >/dev/null && echo "잘랐음 $f (${w}x${h} → 800x1280)"
++done
