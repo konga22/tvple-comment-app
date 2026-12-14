@@ -1,7 +1,7 @@
-// 발표용 데모 방: 본 방 1 + 예비 방 2를 만들고, 지운다. 개발 서버에서만 연다(tools/demo-rooms.html).
-// 쓰는 것은 앱과 같은 공개 키와 익명 사용자 토큰뿐이다. 이 브라우저의 사용자가 세 방의 방장이고, 친구 4명은 이 실행 안에서만 만든 익명 사용자다.
+// 발표용 데모 방: src/demoData.js의 방 3개(실제 사진·댓글)를 서버에 만들고, 지운다. 개발 서버에서만 연다(tools/demo-rooms.html).
+// 쓰는 것은 앱과 같은 공개 키와 익명 사용자 토큰뿐이다. 이 브라우저의 사용자가 세 방의 방장이고, 친구들은 이 실행 안에서만 만든 익명 사용자다(방마다 이름만 다르게 들어간다).
 import { signIn } from '../src/backend/supabase.js';
-import { fakePhoto } from '../src/fake.js';
+import { ROOMS } from '../src/demoData.js';
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -36,94 +36,104 @@ async function me(name) {
   return person(name, token, uid);
 }
 
-// 사진: 앱의 시험용 그림(글자 없이)을 800×1280 JPEG로
-async function jpeg(kind) {
-  const img = new Image();
-  img.src = fakePhoto(kind, '');
-  await img.decode();
-  const c = document.createElement('canvas');
-  c.width = 800;
-  c.height = 1280;
-  c.getContext('2d').drawImage(img, 0, 0, 800, 1280);
-  return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+// 사진: public/demo/<파일>.jpg (5:8로 잘라 둔 것, tools/crop-demo.sh). 개발 서버가 /demo/ 로 준다.
+const photoCache = new Map();
+async function jpeg(file) {
+  if (!photoCache.has(file)) {
+    const r = await fetch(`/demo/${file}.jpg`);
+    if (!r.ok) throw new Error(`사진이 없어요: public/demo/${file}.jpg`);
+    photoCache.set(file, await r.blob());
+  }
+  return photoCache.get(file);
 }
-async function post(u, room, kind) {
+async function post(u, room, file) {
   const p = await u.rpc('add_post', { p_room: room });
-  await u.upload(p.image_path, await jpeg(kind));
+  await u.upload(p.image_path, await jpeg(file));
   return p;
 }
 
-// 위치 드립: 그림 안 물건 위치(0~1)에 맞춘 한 마디(20자 이내)
-const JOKES = {
-  desk: [[0.44, 0.4, '여기서 일하는 척 중', 'arrow'], [0.83, 0.48, '커피가 일 다 함', 'barrage'], [0.17, 0.74, '식물만 건강', 'stamp'], [0.57, 0.7, '저 포스트잇 뭐라 적힘?', 'arrow']],
-  ramen: [[0.5, 0.65, '국물 원샷각', 'arrow'], [0.61, 0.58, '계란이 반칙', 'stamp'], [0.7, 0.45, '젓가락 각도 미쳤다', 'barrage'], [0.2, 0.2, '이 배경은 뭐임', 'arrow']],
-  lecture: [[0.5, 0.2, '칠판 글씨 누가 알아봄', 'arrow'], [0.77, 0.75, '여기 zzz 나다', 'stamp'], [0.26, 0.62, '앞자리 비었네', 'barrage']],
-  cat: [[0.5, 0.5, '표정 뭐임ㅋㅋ', 'stamp'], [0.4, 0.68, '발바닥 꼬순내', 'arrow'], [0.5, 0.27, '귀 접힌 거 실화?', 'barrage']],
-};
-const KINDS = ['desk', 'ramen', 'lecture', 'cat'];
-
-// 한 회차: 모두 사진 1장씩 올리고, 서로의 사진에 위치 드립 댓글(사람마다 약 2초 간격 제한이 있어 천천히)
-async function fill(people, room, count, shift = 0) {
-  const k0 = shift % people.length; // 회차마다 사진 주인 순서를 돌려 지난 표지가 매번 같은 그림이 되지 않게
-  const who = [...people.slice(k0), ...people.slice(0, k0)].slice(0, count);
-  const posts = [];
-  for (let i = 0; i < who.length; i++) posts.push({ by: who[i], ...(await post(who[i], room, KINDS[i % KINDS.length])), kind: KINDS[i % KINDS.length] });
-  await Promise.all(
-    who.map(async (u, ui) => {
-      let k = 0;
-      for (const p of posts) {
-        if (p.by === u) continue;
-        const jokes = JOKES[p.kind];
-        const [x, y, text, style] = jokes[(ui + k) % jokes.length];
-        k++;
-        await sleep(2300);
-        try {
-          await u.rpc('add_comment', { p_post: p.id, p_x: x, p_y: y, p_text: text, p_style: style });
-        } catch (e) {
-          log(`  댓글 건너뜀(${u.name}): ${e.message}`);
-        }
+// 사람마다 약 2초 간격 제한이 있어 사람별로 차례대로, 사람끼리는 동시에 단다.
+// 규칙(첫 댓글 1개는 공짜, 2개째부터는 내 사진을 올려야 함) 때문에 그 라운드에 사진을 올린 뒤에 단다.
+async function commentAll(byName, room, posts) {
+  const jobs = new Map(); // 이름 → [[post, comment], ...]
+  for (const p of posts) for (const c of p.cm) {
+    if (c[0] === p.by) continue; // 자기 사진에는 달지 않는다
+    if (!jobs.has(c[0])) jobs.set(c[0], []);
+    jobs.get(c[0]).push([p, c]);
+  }
+  await Promise.all([...jobs].map(async ([name, list]) => {
+    for (const [p, [, x, y, text, style]] of list) {
+      await sleep(2300);
+      try {
+        await byName(name).rpc('add_comment', { p_post: p.id, p_x: x, p_y: y, p_text: text, p_style: style });
+      } catch (e) {
+        log(`  댓글 건너뜀(${name}): ${e.message}`);
       }
-    }),
-  );
+    }
+  }));
+}
+
+// 한 라운드: 모두 사진 1장씩(내 것이 정해진 사람은 그 파일, 아니면 다른 사진을 가져다 쓴다) → 댓글
+async function round(byName, R, room, items) {
+  const posts = [];
+  for (const name of R.members) {
+    const it = items.find((x) => x.by === name);
+    const file = it ? it.file : items[0].file; // 표지가 아닌 사람의 사진은 앨범에 안 보인다
+    const made = await post(byName(name), room, file);
+    posts.push({ id: made.id, by: name, cm: it ? it.cm : [] });
+  }
+  await commentAll(byName, room, posts);
   return posts;
 }
 
-async function makeRoom(name, owner, friends, pastRounds) {
-  const people = [owner, ...friends];
+async function makeRoom(R, owner, friends) {
+  const people = [owner, ...friends.slice(0, R.members.length - 1)];
+  const byName = (n) => people[Math.max(0, R.members.indexOf(n))];
   const byId = (id) => people.find((p) => p.id === id);
-  const r = await owner.rpc('create_room', { p_name: name, p_my_name: owner.name });
+  const r = await owner.rpc('create_room', { p_name: R.name, p_my_name: R.members[0] });
   const room = r.room_id;
-  for (const f of friends) await f.rpc('join', { p_code: r.code, p_my_name: f.name });
-  log(`  [${name}] 방 만들기·친구 ${friends.length}명 입장`);
+  for (let i = 1; i < R.members.length; i++) await people[i].rpc('join', { p_code: r.code, p_my_name: R.members[i] });
+  log(`  [${R.name}] 방 만들기·친구 ${R.members.length - 1}명 입장`);
   let host = owner;
-  const prompts = ['어제 뭐 먹었어?', '지금 책상 찍어'];
-  for (let i = 0; i < pastRounds; i++) {
-    await host.rpc('wake', { p_room: room, p_prompt: prompts[i % prompts.length], p_topic: '' });
-    await fill(people, room, 3, i + 1);
+  const past = [...R.past].sort((a, b) => b.daysAgo - a.daysAgo); // 오래된 것부터
+  for (const [i, pr] of past.entries()) {
+    await host.rpc('wake', { p_room: room, p_prompt: pr.prompt, p_topic: '' });
+    await round(byName, R, room, [pr]);
     await owner.rpc('demo_announce', { p_room: room }); // 표지 발표(방장)
     const next = await owner.rpc('next_round', { p_room: room });
     host = next.host_id ? byId(next.host_id) || owner : owner;
-    log(`  [${name}] 지난 표지 ${i + 1}개 만듦`);
+    log(`  [${R.name}] 지난 표지 ${i + 1}개 (${pr.file})`);
   }
-  await host.rpc('wake', { p_room: room, p_prompt: '뭐해? 지금 바로 찍어', p_topic: '' });
-  await fill(people, room, 4);
-  log(`  [${name}] 오늘 사진 4장 + 위치 드립 댓글 완료`);
-  return { room, code: r.code, recovery: r.recovery_code, name };
+  await host.rpc('wake', { p_room: room, p_prompt: R.prompt, p_topic: '' });
+  await round(byName, R, room, R.today);
+  log(`  [${R.name}] 오늘 사진 ${R.today.length}장 + 댓글 ${R.today.reduce((n, t) => n + t.cm.length, 0)}개 완료`);
+  return { room, code: r.code, recovery: r.recovery_code, name: R.name };
 }
 
+const dryOn = () => $('dry') && $('dry').checked;
 async function make() {
   $('make').disabled = true;
   $('log').textContent = '';
   try {
-    const owner = await me('민수');
-    const friends = await Promise.all(['지수', '하늘', '보람'].map(friend));
+    if (dryOn()) {
+      for (const R of ROOMS) {
+        const cm = [...R.today, ...R.past].reduce((n, t) => n + t.cm.length, 0);
+        log(`[연습] ${R.name}: 사람 ${R.members.length}명, 지난 표지 ${R.past.length}개, 오늘 사진 ${R.today.length}장, 댓글 ${cm}개`);
+        for (const f of [...R.today, ...R.past].map((x) => x.file)) await jpeg(f);
+      }
+      return log('[연습] 사진 19장을 모두 읽었어요. 서버에는 아무것도 쓰지 않았어요.');
+    }
+    const owner = await me(ROOMS[0].members[0]);
+    const maxF = Math.max(...ROOMS.map((r) => r.members.length)) - 1;
+    const friends = await Promise.all(Array.from({ length: maxF }, (_, i) => friend('친구' + (i + 1))));
     log(`방장 1명(이 브라우저) + 친구 ${friends.length}명을 준비했어요`);
-    const rooms = await Promise.all([makeRoom('발표용 본 방', owner, friends, 2), makeRoom('예비 방 1', owner, friends, 1), makeRoom('예비 방 2', owner, friends, 1)]);
+    const rooms = []; // 한 사람이 방 여러 곳에서 동시에 달면 '2초에 하나' 제한에 걸려서 방은 차례대로 만든다
+    for (const R of ROOMS) rooms.push(await makeRoom(R, owner, friends));
     localStorage.setItem(LIST, JSON.stringify([...JSON.parse(localStorage.getItem(LIST) || '[]'), ...rooms]));
     const base = $('base').value.replace(/\/$/, '');
     log('\n=== 완성 ===');
-    rooms.forEach((r) => log(`${r.name}\n  초대 주소: ${base}/#/i/${r.code}\n  방장 복구 코드: ${r.recovery}   (발표 폰에서 방장이 되려면 방 설정의 복구 코드 입력)\n  방 ID: ${r.room}`));
-    log('\n시연 폰은 위 초대 주소로 들어가 방장 복구 코드를 넣고, 주소 끝에 ?demo=1 을 붙여 '+'표지 발표·초기화 버튼을 씁니다.');
+    rooms.forEach((r) => log(`${r.name}\n  초대 주소: ${base}/#/i/${r.code}\n  방장 복구 코드: ${r.recovery}\n  방 ID: ${r.room}`));
+    log('\n지울 때는 이 목록의 방 ID를 docs/작업일지.md에 옮겨 적은 뒤 이 페이지의 "만든 방 지우기"를 씁니다.');
   } catch (e) {
     log('\n실패: ' + e.message);
   } finally {

@@ -21,8 +21,9 @@
 </head>
 <body>
 <h1>발표용 데모 방</h1>
-<p>본 방 1개 + 예비 방 2개를 한 번에 만들고 지웁니다. 방마다 어제·그저께의 '지난 표지'와 오늘 사진·위치 드립 댓글이 들어갑니다.</p>
+<p>제주 졸업여행·과 동기 MT·수아 생일 3개 방을 한 번에 만들고 지웁니다(사진 19장, 댓글 63개, 데이터는 src/demoData.js). 방마다 지난 표지 2개와 오늘 사진이 들어갑니다. 서버의 시각은 못 바꾸므로 모든 것이 "방금"으로 보입니다.</p>
 <p><label>초대 주소의 바탕 <input id="base" value="https://tvple-comment-app.pages.dev" /></label></p>
+<p><label><input type="checkbox" id="dry" checked style="width:auto" /> 연습(서버에 쓰지 않고 사진만 읽어 본다)</label></p>
 <button id="make">데모 방 3개 만들기</button><button id="wipe" class="quiet">만든 방 지우기</button>
 <pre id="log"></pre>
 <script type="module" src="/tools/demo-rooms.js"></script>
