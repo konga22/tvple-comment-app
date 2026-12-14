@@ -1,7 +1,7 @@
 // 상태 저장소 + 하루 흐름 규칙.
 // 서버 작업(정해진 시각에 도는 일)은 두지 않는다. 방을 열 때와 1초마다 현재 시각으로 계산해서 상태를 바꾼다.
 import { seed, randomNick, fakePhoto } from './fake.js';
-import { uid } from './util.js';
+import { uid, cut } from './util.js';
 import * as sv from './backend/server.js';
 import { toast } from './util.js';
 import { sk } from './slot.js';
@@ -406,7 +406,7 @@ export function addComment(postId, { x, y, text, style, name, onFail }) {
   if (!gate.ok) return null;
   if (serverMode) {
     // 먼저 화면에 보이고(손맛), 서버가 거절하면 지운다. 성공하면 서버 값으로 바뀐다.
-    const tmp = { id: `tmp_${uid()}`, postId, authorId: data.me.id, name: (name || data.me.name).trim().slice(0, 8) || data.me.name, x, y, text: text.trim().slice(0, 20), style, ts: Date.now(), taste: !!gate.taste };
+    const tmp = { id: `tmp_${uid()}`, postId, authorId: data.me.id, name: cut((name || data.me.name).trim(), 8) || data.me.name, x, y, text: cut(text.trim(), 20), style, ts: Date.now(), taste: !!gate.taste };
     data.comments.push(tmp);
     subs.forEach((f) => f(data));
     sv.addComment(postId, x, y, tmp.text, style)
@@ -425,10 +425,10 @@ export function addComment(postId, { x, y, text, style, name, onFail }) {
     id: `c_${uid()}`,
     postId,
     authorId: data.me.id,
-    name: (name || data.me.name).trim().slice(0, 8) || data.me.name,
+    name: cut((name || data.me.name).trim(), 8) || data.me.name,
     x,
     y,
-    text: text.trim().slice(0, 20),
+    text: cut(text.trim(), 20),
     style,
     ts: Date.now(),
     taste: !!gate.taste,
@@ -439,9 +439,9 @@ export function addComment(postId, { x, y, text, style, name, onFail }) {
 
 // 이름을 바꾸면 방금 단 맛보기 댓글의 작성자 이름도 같이 바뀐다
 export function renameMe(name) {
-  if (serverMode) return act(() => sv.updateMe((name || '').trim().slice(0, 8) || data.me.name, null));
+  if (serverMode) return act(() => sv.updateMe(cut((name || '').trim(), 8) || data.me.name, null));
   update((d) => {
-    const n = (name || '').trim().slice(0, 8) || d.me.name;
+    const n = cut((name || '').trim(), 8) || d.me.name;
     d.me.name = n;
     const m = d.room.members.find((x) => x.id === d.me.id);
     if (m) m.name = n;
@@ -468,20 +468,20 @@ export function becomeGuest() {
 export function createRoom({ name, myName, lock = true, ownerControl = true }) {
   if (serverMode)
     return (async () => {
-      const r = await sv.createRoom(name, (myName || '나').trim().slice(0, 8) || '나');
+      const r = await sv.createRoom(name, cut((myName || '나').trim(), 8) || '나');
       sv.setRoom(r.room_id, r.recovery_code);
       if (!lock || !ownerControl) await sv.updateRoomSettings(r.room_id, lock, ownerControl);
       await pull();
     })();
   update((d) => {
-    d.me.name = (myName || '나').trim().slice(0, 8) || '나';
+    d.me.name = cut((myName || '나').trim(), 8) || '나';
     d.me.joined = true;
     const now = Date.now();
     d.demo = false;
     d.room = {
       id: `room_${uid()}`,
       code: `${uid()}${uid()}`.slice(0, 10),
-      name: (name || '우리 방').trim().slice(0, 12) || '우리 방',
+      name: cut((name || '우리 방').trim(), 12) || '우리 방',
       lock,
       ownerControl,
       ownerId: d.me.id,
