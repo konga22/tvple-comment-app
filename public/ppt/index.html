@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>핀핀 · 발표</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="deck">
+  <header class="top">
+    <span class="mark">핀핀</span>
+    <span class="count" id="count" aria-live="polite"></span>
+  </header>
+  <main id="stage" class="stage" aria-roledescription="슬라이드" tabindex="-1"></main>
+  <footer class="bottom">
+    <button id="prev" class="nav" aria-label="이전 장">이전</button>
+    <div class="bar"><i id="bar"></i></div>
+    <button id="next" class="nav" aria-label="다음 장">다음</button>
+  </footer>
+</div>
+<script src="qrcode.js"></script>
+<script type="module" src="deck.js"></script>
+</body>
+</html>
