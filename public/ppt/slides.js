@@ -8,7 +8,7 @@ export const SLIDES = [
     <p class="sub">사진 위에 댓글을 핀처럼 꽂아 노는 방</p>
     <p class="lead">단톡방 친구들이 매일 한 컷씩 올리고, 사진 속 웃긴 자리에 정확히 한 줄을 꽂는 웹앱</p>
     <p class="by">김민상 · 2026년 12월</p></div>
-    <div class="motif" aria-hidden="true"><div class="print"><i></i></div><span class="pin"></span><span class="b b1">이 표정 뭐임ㅋㅋ</span><span class="b b2 y">커피 왜 들고 있어</span></div>` },
+    <div class="motif" aria-hidden="true"><div class="shot"><img src="/demo/jeju-pork-grill.jpg" alt=""><span class="cm a" style="left:42%;top:52%"><b><i>민수</i>지금 뒤집어야 함!!</b></span><span class="cm s" style="left:72%;top:42%"><b>껍질 바삭각</b></span><span class="cm r" style="left:28%;top:82%"><b>소주 벌써 두 병째</b></span><span class="cm a" style="left:24%;top:17%"><b><i>도윤</i>쌈 싸서 먹여줘</b></span></div><p class="cap">제주 졸업여행 방 · 하늘의 한 컷에 친구 넷이 꽂은 댓글</p></div>` },
 
   { covers: ['사용자의 불편'], html: `
     <h2>드립은 사진 속 한 자리를 가리키는데,<br>단톡방에선 사진 밑으로 밀려난다</h2>
