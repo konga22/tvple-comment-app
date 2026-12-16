@@ -26,7 +26,7 @@ function show(i) {
   at = Math.max(0, Math.min(total - 1, i));
   const s = SLIDES[at];
   stage.innerHTML = `<section class="slide ${s.cls || ''}" aria-label="${at + 1}번째 장">${s.html}</section>`;
-  document.getElementById('count').textContent = `${s.tag ? s.tag + '   ' : ''}${at + 1} / ${total}`;
+  document.getElementById('count').textContent = `${at + 1} / ${total}`; // 평가지 문항(covers)은 화면에 안 띄운다
   document.getElementById('bar').style.width = `${((at + 1) / total) * 100}%`;
   document.getElementById('prev').disabled = at === 0;
   document.getElementById('next').disabled = at === total - 1;
