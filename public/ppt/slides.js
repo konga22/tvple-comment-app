@@ -102,9 +102,4 @@ export const SLIDES = [
     <h2>오늘 엽사 한 장,<br>친구 표정 옆에 <span class="hl">핀 하나</span></h2>
     <p class="lead" data-url></p>
     <p class="by">감사합니다</p>` },
-  { cls: 'refs', html: `
-    <h2>참고와 출처</h2>
-    <div class="rows">
-      <div><span class="k">11쪽</span><span class="v">화면은 지금 배포된 앱(시연 방 ‘제주 졸업여행’, 결제 없이 켜고 끔. 영상은 시연 사진으로 만든 6초 시험 영상). 출처: 와이즈앱·리테일 추정(뉴시스 2026.6.5), 교육부·한국교육개발원 2025 교육기본통계. 수익 모델은 Gemini 회의(티비플 031·032).</span></div>
-    </div>` },
 ];
