@@ -4,7 +4,7 @@
 // 패스: ① 올린 영상 위로 친구 댓글이 탁·탁·탁 꽂히는 댓글 릴스 ② 얼굴 톡 가리기 ③ 표지 한 번에 저장 ④ 핀핀 표시 끄기 ⑤ 30일 지난 표지 보관.
 // 사진·영상 올리기·댓글·표지·기본 이미지 저장·표지 모음 영상은 무료. 시제품이라 결제는 붙이지 않고, 켜고 끄는 값은 이 기기에만 저장한다(방별).
 import { get, nameOf } from '../store.js';
-import { esc, toast } from '../util.js';
+import { esc, toast, iga } from '../util.js';
 import { av } from '../avatar.js';
 import { ICON } from '../icons.js';
 import { go } from '../router.js';
@@ -70,7 +70,7 @@ export function pass(root) {
             <p class="pass__lead">편집 앱 켜서 30분 걸리던 걸 버튼 한 번에.</p>
             <div class="pass__split" aria-label="한 명이 내면 방 전원이 써요">
               <div class="pass__avs">${mem.slice(0, 6).map((m) => `<span>${av(m.id, who(m.id, d), 40, d)}<em>${on ? (m.id === p.by ? '냄' : '0원') : `${won(each)}원`}</em></span>`).join('')}</div>
-              <p>${on ? `<b>${esc(who(p.by, d))}</b>가 켰어요. 방 ${n}명 모두 써요.` : `월 <b>${won(PRICE)}원</b>, 한 명이 내면 방 ${n}명 모두 써요. 한 사람 ${won(each)}원꼴.`}</p>
+              <p>${on ? `${p.by === d.me.id ? '<b>내가</b>' : `<b>${esc(who(p.by, d))}</b>${iga(who(p.by, d))}`} 켰어요. 방 ${n}명 모두 써요.` : `월 <b>${won(PRICE)}원</b>, 한 명이 내면 방 ${n}명 모두 써요. 한 사람 ${won(each)}원꼴.`}</p>
             </div>
 
             <div class="pass__perk">

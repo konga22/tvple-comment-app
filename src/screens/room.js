@@ -1,6 +1,6 @@
 // 방 만들기와 방 설정(방장만 바꿈, 다른 멤버는 읽기 전용). 개인 설정은 me.js. 호스트(그날 1등)와 방장(방을 만든 사람)은 다른 역할이다.
 import { get, serverMode, hasRoom, demoRoomList, enterBrowse, demoOn, demoAnnounce, demoReset, setRoomSetting, isRoomOwner, createRoom, nameOf, transferOwner, recoverOwner } from '../store.js';
-import { esc, toast } from '../util.js';
+import { esc, toast, iga } from '../util.js';
 import { av } from '../avatar.js';
 import { openConfirm } from '../composer.js';
 import { ICON } from '../icons.js';
@@ -128,7 +128,7 @@ export function settings(root) {
           okText: '넘기기',
           onOk: async () => {
             await transferOwner(id).catch(() => toast('넘기지 못했어요'));
-            toast(`${nameOf(id, get())}가 방장이에요`);
+            toast(`${nameOf(id, get())}${iga(nameOf(id, get()))} 방장이에요`);
             draw();
           },
         });
