@@ -3,6 +3,7 @@ import { get, nameOf, commenterCount } from '../store.js';
 import { esc } from '../util.js';
 import { ICON } from '../icons.js';
 import { go } from '../router.js';
+import { passOf, awardsCard } from './pass.js';
 
 const fmtDay = (ts) => {
   const d = new Date(ts);
@@ -21,6 +22,7 @@ export function past(root) {
       <div class="scroll">
         <div class="past">
           <h1 class="h1">우리 방 앨범</h1>
+          ${passOf(d) ? awardsCard(d) : `<button class="pass__ban" data-pass><b>무료 방은 최근 30일 표지만 남아요</b><span>우리 방 패스 · 월 2,900원, 한 명이 내면 방 전원 ›</span></button>`}
           ${
             items.length
               ? items
@@ -39,5 +41,6 @@ export function past(root) {
       </div>
     </section>`;
   root.querySelector('[data-back]').addEventListener('click', () => go('#/'));
+  root.querySelector('[data-pass]')?.addEventListener('click', () => go('#/pass'));
   root.querySelectorAll('.past__row').forEach((b) => b.addEventListener('click', () => go(`#/photo/${b.dataset.id}`)));
 }

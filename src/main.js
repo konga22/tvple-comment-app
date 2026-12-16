@@ -16,6 +16,7 @@ import { result } from './screens/result.js';
 import { past } from './screens/past.js';
 import { launch } from './screens/launch.js';
 import { hello } from './screens/hello.js';
+import { pass, applyTheme } from './screens/pass.js';
 
 route('/', home);
 route('/photo/:id', detail);
@@ -29,9 +30,11 @@ route('/i/:code', invite);
 route('/result', result);
 route('/past', past);
 route('/launch', launch);
+route('/pass', pass);
 
 // 방을 열 때 한 번 시각을 계산한다 (서버 작업 없이)
 update(() => {});
+applyTheme();   // 우리 방 패스: 방 꾸미기(보드 색)
 setInterval(tick, 1000);
 const boot = async () => {
   await initServer(); // 서버 방식이면 로그인하고 내 방을 읽는다

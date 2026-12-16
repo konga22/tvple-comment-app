@@ -51,7 +51,7 @@ export function home(root) {
           <div class="home__row">
             <span class="home__title">${esc(d.room.name)} · 오늘 호스트 ${esc(host)}</span>
           </div>
-          <div class="home__links"><button class="link" data-go="past">우리 방 앨범</button><button class="link" data-go="settings">방 설정</button><button class="link" data-go="me">내 설정</button></div>
+          <div class="home__links"><button class="link" data-go="past">우리 방 앨범</button><button class="link" data-go="settings">방 설정</button><button class="link" data-go="me">내 설정</button><button class="link" data-go="pass">우리 방 패스</button></div>
           ${promptHtml}
           <div class="home__count" data-count>${esc(countdownText(d))}</div>
         </header>
@@ -65,6 +65,7 @@ export function home(root) {
     root.querySelector('[data-go=settings]').addEventListener('click', () => go('#/settings'));
     root.querySelector('[data-go=me]').addEventListener('click', () => go('#/me'));
     root.querySelector('[data-go=past]').addEventListener('click', () => go('#/past'));
+    root.querySelector('[data-go=pass]').addEventListener('click', () => go('#/pass'));
     const on = (sel, fn) => root.querySelector(sel)?.addEventListener('click', fn);
     on('[data-act=wake]', () => go('#/wake'));
     on('[data-act=result]', () => go('#/result'));

@@ -248,3 +248,44 @@
 .hello__scroll { flex: 1; min-height: 0; }
 .hello__hero { aspect-ratio: auto; flex: 1 1 0; min-height: 220px; max-height: 440px; }
 .hello__list { flex: none; }
+
+/* ---- 우리 방 패스(2026-12-16): 나눠 내기 그림 · 지난 표지 보관 · 방 꾸미기 · 월말 어워즈 카드 ---- */
+html[data-theme="cork"] { --bg: #3a2b1f; --card: #4a3828; }
+html[data-theme="sea"] { --bg: #13212e; --card: #1d2f40; }
+html[data-theme="plum"] { --bg: #2a1826; --card: #3a2334; }
+html[data-theme] body, html[data-theme] #phone { transition: background-color .3s ease; }
+.pass { display: flex; flex-direction: column; gap: var(--s5, 24px); padding: var(--s2) var(--s4) var(--s4); }
+.pass h2 { margin: 0; font-size: 17px; font-weight: 800; }
+.pass__split { display: flex; flex-direction: column; gap: var(--s3, 12px); }
+.pass__avs { display: flex; gap: 10px; }
+.pass__avs > span { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.pass__avs em { font-style: normal; font-size: 12px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+.pass__split p { margin: 0; font-size: 15px; line-height: 1.5; }
+.pass__split p b { color: var(--accent); }
+.pass__perk { display: flex; flex-direction: column; gap: 8px; }
+.pass__perk .small { margin: 0; }
+.pass__strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.pass__strip > span { aspect-ratio: 3 / 4; border-radius: 6px; overflow: hidden; background: var(--card); }
+.pass__strip img { width: 100%; height: 100%; object-fit: cover; }
+.pass__lock { display: grid; place-items: center; text-align: center; font-size: 10.5px; line-height: 1.3; font-weight: 700; color: var(--ink2); border: 1.5px dashed var(--line); background: transparent !important; }
+.pass__lock.is-open { color: var(--accent); border-color: var(--accent); }
+.pass__themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pass__themes button { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--ink2); }
+.pass__themes i { width: 100%; aspect-ratio: 1; border-radius: 12px; background: var(--c); border: 2px solid var(--line); }
+.pass__themes .on { color: var(--ink); }
+.pass__themes .on i { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.pass__ban { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 14px; background: var(--raised); margin-bottom: var(--s3, 12px); }
+.pass__ban b { font-size: 14.5px; }
+.pass__ban span { font-size: 13px; color: var(--accent); font-weight: 700; }
+/* 월말 어워즈 카드: 인화지처럼 흰 바탕, 캡처해서 올리기 좋게 */
+.awcard { background: #f6f3ec; color: #15161a; border-radius: 6px; padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); transform: rotate(-1.2deg); margin: 4px 6px 12px; }
+.awcard__top { display: flex; justify-content: space-between; align-items: baseline; }
+.awcard__top b { font-size: 16px; font-weight: 800; }
+.awcard__top span { font-size: 13px; font-weight: 800; color: #ff4a3a; }
+.awcard__photo { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 3px; }
+.awcard__photo img { width: 100%; height: 100%; object-fit: cover; }
+.awcard__photo span { position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: 999px; background: rgba(21, 22, 26, .82); color: #fff; font-size: 11.5px; font-weight: 700; }
+.awcard__rows { display: flex; flex-direction: column; gap: 8px; }
+.awcard__rows div { display: grid; grid-template-columns: 30px 48px 1fr auto; align-items: center; gap: 8px; font-size: 14px; }
+.awcard__rows span { font-size: 12px; font-weight: 800; color: #ff4a3a; }
+.awcard__rows em { font-style: normal; font-size: 12.5px; color: #555; }
