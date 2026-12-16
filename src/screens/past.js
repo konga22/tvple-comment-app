@@ -1,4 +1,5 @@
 // 우리 방 앨범: 날짜별 오늘의 표지 목록. 매일 쌓이는 방 앨범을 보여 주는 화면.
+import { media } from '../media.js';
 import { get, nameOf, commenterCount } from '../store.js';
 import { esc } from '../util.js';
 import { ICON } from '../icons.js';
@@ -25,7 +26,7 @@ export function past(root) {
         <div class="past">
           <h1 class="h1">우리 방 앨범</h1>
           ${items.length ? `<div class="past__pro">
-            <button data-pro="mont"><b>합본 릴스</b><span>표지 ${Math.min(items.length, 8)}장을 영상 하나로</span>${passOf(d) ? '' : '<em>PRO</em>'}</button>
+            <button data-pro="mont"><b>표지 모음 영상</b><span>표지 ${Math.min(items.length, 8)}장을 영상 하나로 · 무료</span></button>
             <button data-pro="zip"><b>한 번에 저장</b><span>표지 카드 ${items.length}장을 파일 하나로</span>${passOf(d) ? '' : '<em>PRO</em>'}</button>
           </div>` : ''}
           ${passOf(d) ? '' : `<button class="pass__ban" data-pass><b>무료 방은 최근 30일 표지만 남아요</b><span>스튜디오 패스 · 월 ${PRICE.toLocaleString('ko-KR')}원, 한 명이 내면 방 전원 ›</span></button>`}
@@ -34,7 +35,7 @@ export function past(root) {
               ? items
                   .map(
                     ({ h, p }) => `<button class="past__row" data-id="${p.id}">
-                      <span class="past__thumb"><img src="${p.img}" alt="" loading="lazy" />${ICON.crown}</span>
+                      <span class="past__thumb">${media(p, { attrs: 'loading="lazy"', play: false })}${ICON.crown}</span>
                       <span class="past__info"><b>${esc(nameOf(p.authorId, d) === d.me.name && p.authorId === d.me.id ? '나' : nameOf(p.authorId, d))}의 사진</b>
                         <span>${fmtDay(h.at)} · "${esc(h.prompt || '뭐해?')}"</span>
                         <span>댓글 단 사람 ${commenterCount(p, d)}명</span></span>
@@ -58,7 +59,7 @@ export function past(root) {
       const list = posts.slice(0, 8).reverse();
       makeReel(host, list, { seg: Math.max(1400, Math.min(3000, 15000 / list.length)), name: 'pinpin-album' });
     };
-    if (!passOf()) return askPass(host, () => { past(root); act(); });
+    if (b.dataset.pro === 'zip' && !passOf()) return askPass(host, () => { past(root); act(); });   // 표지 모음 영상은 무료, 한 번에 저장은 패스
     act();
   }));
   root.querySelectorAll('.past__row').forEach((b) => b.addEventListener('click', () => go(`#/photo/${b.dataset.id}`)));

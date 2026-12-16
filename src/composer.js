@@ -3,6 +3,7 @@ import { get, addComment, addPost, saveFailed } from './store.js';
 import { esc, toast, cropPhoto, vibrate, clamp } from './util.js';
 import { placeCm } from './comments.js';
 import { askExternal } from './inapp.js';
+import { checkVideo } from './media.js';
 
 export const STYLES = [
   ['arrow', '화살표'],
@@ -18,15 +19,16 @@ function pickPhotoNow(after) {
   if (uploading) return toast('사진을 올리는 중이에요. 조금만 기다려 주세요');
   const inp = document.createElement('input');
   inp.type = 'file';
-  inp.accept = 'image/*';
+  inp.accept = 'image/*,video/*';   // 사진 또는 15초까지 영상. 카메라가 바로 열리고 사진·동영상 중 골라 찍는다
   inp.setAttribute('capture', 'environment');
   inp.onchange = async () => {
     const f = inp.files && inp.files[0];
     if (!f || uploading) return;
     uploading = true;
-    toast('사진 올리는 중…', true); // 끝날 때까지 남는다
+    const video = /^video\//.test(f.type);
+    toast(video ? '영상 올리는 중… 조금 걸려요' : '사진 올리는 중…', true); // 끝날 때까지 남는다
     try {
-      const img = await cropPhoto(f);
+      const img = video ? await checkVideo(f) : await cropPhoto(f);
       await addPost(img);
       toast(saveFailed ? '저장 공간이 가득 찼어요. 새로고침하면 사라져요' : '올렸어요');
       if (after) after();

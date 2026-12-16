@@ -1,4 +1,4 @@
-// 9:16 공유 카드(1080×1920). 화면에서 캔버스로 그린다. 서버 합성 없음.
+// 저장 이미지(인스타 스토리 크기 1080×1920). 화면에서 캔버스로 그린다. 서버 합성 없음. 영상 글은 첫 장면으로.
 // 스토리 앱이 가리는 곳(위 약 250px, 아래 약 340px)에는 꼭 필요한 글자를 두지 않는다. 앱 이름·주소·QR은 돌아오는 길이라 둔다.
 import qrcode from 'qrcode-generator';
 import { get, commentsOf, nameOf, inviteLink, shortLink } from './store.js';
@@ -7,6 +7,7 @@ import { copyText, toast, $ } from './util.js';
 import { ICON } from './icons.js';
 import { isKakao, isAndroid, openExternal } from './inapp.js';
 import { passOf, askPass } from './screens/pass.js';
+import { isVideo, loadVideo } from './media.js';
 
 const W = 1080;
 const H = 1920;
@@ -64,11 +65,13 @@ export async function buildScene(post, { faces = [], mark = true, prompt: pr = n
     ...['500', '700', '800'].map((w) => document.fonts.load(`${w} 40px Pretendard`, '핀핀 뭐해? 가나다라 1등 0123456789')),
     ...['700', '800'].map((w) => document.fonts.load(`${w} 40px Paperlogy`, '핀핀 뭐해? 가나다라 1등 0123456789')),
   ]).catch(() => {});
-  const img = await loadImage(post.img);
-  const cv = document.createElement('canvas');
-  cv.width = W;
-  cv.height = H;
-  const c = cv.getContext('2d');
+  const video = isVideo(post) ? await loadVideo(post.img, 0.3) : null;
+  const img = video || (await loadImage(post.img));
+  const iw = video ? video.videoWidth : img.naturalWidth, ih = video ? video.videoHeight : img.naturalHeight;
+  const under = document.createElement('canvas');
+  under.width = W;
+  under.height = H;
+  const c = under.getContext('2d');
 
   c.fillStyle = '#15161a'; // 어두운 보드(다크 테마)
   c.fillRect(0, 0, W, H);
@@ -97,22 +100,30 @@ export async function buildScene(post, { faces = [], mark = true, prompt: pr = n
   c.fill();
   c.restore();
 
-  // 사진 5:8
-  c.save();
-  roundRect(c, PX, PY, PW, PH, 4);
-  c.clip();
-  c.drawImage(img, PX, PY, PW, PH);
-  c.restore();
-  for (const f of faces) blurSpot(c, PX + f.x * PW, PY + f.y * PH, f.r * PW);
-
-  pin(c, W / 2, PY - 18, 20);
+  // 사진(또는 영상의 지금 장면) 5:8. 비율이 다르면 가운데를 잘라 채운다. 영상 릴스는 이 부분만 장면마다 다시 그린다
+  const photo = (cx) => {
+    const s = Math.max(PW / iw, PH / ih), sw = PW / s, sh = PH / s;
+    cx.save();
+    roundRect(cx, PX, PY, PW, PH, 4);
+    cx.clip();
+    cx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, PX, PY, PW, PH);
+    cx.restore();
+    for (const f of faces) blurSpot(cx, PX + f.x * PW, PY + f.y * PH, f.r * PW);
+    pin(cx, W / 2, PY - 18, 20);
+  };
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const bc = cv.getContext('2d');
+  bc.drawImage(under, 0, 0);
+  photo(bc);
 
   // 댓글을 구워 넣는다 (최대 15개)
   const list = visibleComments(post.id, 'all');
   const items = list.map((cm) => (cx, s = 1, alpha = 1) => drawComment(cx, cm, s, alpha));
   // 아랫줄과 표지 배지는 따로(영상에서도 처음부터 보인다)
   const foot = (fc) => drawFoot(fc, d, post, mark);
-  return { base: cv, items, foot };
+  return { base: cv, under, photo, video, items, foot };
 }
 
 export async function renderCard(post, o = {}) {
@@ -286,29 +297,41 @@ function drawFoot(c, d, post, mark) {
   }
 }
 
-/* ---------- 스튜디오 패스: 릴스 영상(댓글이 탁·탁·탁 꽂힘), 합본 릴스, 한 번에 저장(ZIP) ---------- */
+/* ---------- 스튜디오 패스: 댓글 릴스(올린 영상 위로 댓글이 탁·탁·탁 꽂힘), 한 번에 저장(ZIP) / 무료: 표지 모음 영상 ---------- */
 const easeBack = (k) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
 export const reelOk = () => !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream);
-// scenes: buildScene 결과 여러 개. seg: 한 장면 길이(ms). onProgress(0~1)
+// scenes: buildScene 결과 여러 개. seg: 한 장면 길이(ms, 영상 글이면 영상 길이). onProgress(0~1)
+// 영상 글: 원래 영상이 재생되는 위로 친구 댓글이 하나씩 탁 꽂힌다(원래 소리도 같이 넣어 본다. 안 되는 브라우저는 소리 없이)
 export async function recordReel(scenes, { seg = 6000, onProgress } = {}) {
   if (!reelOk()) throw new Error('이 브라우저는 영상 저장을 못 해요. 크롬이나 사파리 최신판에서 열어 주세요');
   const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((x) => MediaRecorder.isTypeSupported(x));
   if (!type) throw new Error('이 브라우저는 영상 저장을 못 해요');
-  const RW = 720, RH = 1280, k = RW / W;
+  const RW = 720, RH = 1280;
   const cv = document.createElement('canvas');
   cv.width = RW;
   cv.height = RH;
-  const c = cv.getContext('2d');
+  const out = cv.getContext('2d');
+  const work = document.createElement('canvas');   // 원래 크기(1080×1920)에서 그린 뒤 줄여 담는다(얼굴 흐림이 좌표를 그대로 쓰게)
+  work.width = W;
+  work.height = H;
+  const c = work.getContext('2d');
+  const lens = scenes.map((sc) => (sc.video ? Math.min(15, sc.video.duration || 6) * 1000 : seg));
+  const starts = lens.map((_, i) => lens.slice(0, i).reduce((a, b) => a + b, 0));
+  const total = lens.reduce((a, b) => a + b, 0);
+  let playing = -1;
   const frame = (t) => {
-    const i = Math.min(scenes.length - 1, Math.floor(t / seg)), local = t - i * seg, sc = scenes[i];
-    c.setTransform(k, 0, 0, k, 0, 0);
+    let i = scenes.length - 1;
+    while (i > 0 && t < starts[i]) i--;
+    const sc = scenes[i], len = lens[i], local = t - starts[i];
+    if (sc.video && playing !== i) { playing = i; sc.video.currentTime = 0; sc.video.play().catch(() => {}); }
     c.fillStyle = '#15161a';
     c.fillRect(0, 0, W, H);
-    c.globalAlpha = Math.min(1, local / 260);   // 장면마다 사진이 스르륵
-    c.drawImage(sc.base, 0, 0);
+    c.globalAlpha = Math.min(1, local / 260);   // 장면마다 스르륵
+    if (sc.video) { c.drawImage(sc.under, 0, 0); sc.photo(c); }
+    else c.drawImage(sc.base, 0, 0);
     c.globalAlpha = 1;
-    const n = sc.items.length, start = seg > 3000 ? 650 : 300;
-    const gap = Math.min(420, (seg - start - (seg > 3000 ? 1100 : 450)) / Math.max(n, 1));
+    const n = sc.items.length, start = len > 3000 ? 650 : 300;
+    const gap = Math.min(sc.video ? 900 : 420, (len - start - (len > 3000 ? 1100 : 450)) / Math.max(n, 1));
     sc.items.forEach((f, j) => {
       const tj = start + j * gap;
       if (local < tj) return;
@@ -316,13 +339,25 @@ export async function recordReel(scenes, { seg = 6000, onProgress } = {}) {
       f(c, 0.55 + 0.45 * easeBack(q), Math.min(1, q * 2));
     });
     sc.foot(c);
+    out.drawImage(work, 0, 0, RW, RH);
   };
   frame(0);
   const stream = cv.captureStream(30);
+  // 원래 영상 소리: 첫 영상 장면의 소리를 녹화에 섞는다(스피커로는 내지 않는다)
+  let actx = null;
+  const sv = scenes.find((x) => x.video)?.video;
+  if (sv) {
+    try {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = actx.createMediaElementSource(sv), dst = actx.createMediaStreamDestination();
+      src.connect(dst);
+      sv.muted = false;
+      dst.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
+    } catch { actx = null; sv.muted = true; }
+  }
   const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 5e6 });
   const chunks = [];
   rec.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
-  const total = scenes.length * seg;
   rec.start(200);
   const t0 = performance.now();
   await new Promise((res) => {
@@ -339,6 +374,8 @@ export async function recordReel(scenes, { seg = 6000, onProgress } = {}) {
   rec.stop();
   await done;
   stream.getTracks().forEach((x) => x.stop());
+  scenes.forEach((x) => x.video?.pause());
+  actx?.close().catch(() => {});
   return new Blob(chunks, { type: type.split(';')[0] });
 }
 const extOf = (blob) => (/mp4/.test(blob.type) ? 'mp4' : 'webm');
@@ -381,13 +418,15 @@ function busyView(host, label) {
   return { set: (k) => ($('i', b).style.width = `${Math.round(k * 100)}%`), done: () => b.remove() };
 }
 export async function makeReel(host, posts, { seg, name, mark = true, faces = [], back = false } = {}) {
-  const bz = busyView(host, posts.length > 1 ? '합본 릴스 만드는 중' : '댓글이 꽂히는 영상 만드는 중');
+  const bz = busyView(host, posts.length > 1 ? '표지 모아 영상 만드는 중' : '영상에 댓글 꽂는 중');
   try {
     const d = get();
     const scenes = [];
     for (const p of posts) {
       const h = d.history.find((x) => x.postId === p.id);
-      scenes.push(await buildScene(p, { mark, faces: posts.length === 1 ? faces : [], prompt: h?.prompt }));
+      const sc = await buildScene(p, { mark, faces: posts.length === 1 ? faces : [], prompt: h?.prompt });
+      if (posts.length > 1) sc.video = null;   // 표지 모음(무료)은 영상 글도 한 장면으로만 짧게
+      scenes.push(sc);
     }
     const blob = await recordReel(scenes, { seg: seg || (posts.length > 1 ? 1900 : 6000), onProgress: bz.set });
     bz.done();
@@ -450,14 +489,14 @@ export async function saveAll(host, posts, { mark = true } = {}) {
 }
 
 // 카드 미리보기 화면. 길게 눌러 저장도 되고, 버튼으로 공유 창을 열 수도 있다.
-// 스튜디오 패스 줄: 릴스 영상 · 얼굴 가리기(사진을 톡 누르면 흐림) · 핀핀 표시 끄기. 패스가 꺼진 방에서 누르면 패스 안내가 뜬다.
+// 스튜디오 패스 줄: 댓글 릴스(영상 글만) · 얼굴 가리기(사진을 톡 누르면 흐림) · 핀핀 표시 끄기. 패스가 꺼진 방에서 누르면 패스 안내가 뜬다.
 export async function openCardView(host, post) {
   const view = document.createElement('div');
   view.className = 'cardview';
   view.innerHTML = `
     <div class="cardview__bar">
       <button class="iconbtn" data-close aria-label="닫기">${ICON.back}</button>
-      <span class="small">인스타 스토리 한 장 (9:16)</span>
+      <span class="small">이미지 저장</span>
       <span style="width:44px"></span>
     </div>
     <div class="small" data-loading style="margin:auto">카드를 만드는 중…</div>`;
@@ -475,7 +514,7 @@ export async function openCardView(host, post) {
     $('[data-loading]', view).remove();
     const img = document.createElement('img');
     img.src = url;
-    img.alt = '9:16 공유 카드';
+    img.alt = '저장할 이미지';
     view.appendChild(img);
     const hint = document.createElement('p');
     hint.className = 'small';
@@ -491,10 +530,12 @@ export async function openCardView(host, post) {
     view.appendChild(row);
 
     const repaint = async () => { cv = await renderCard(post, opts()); url = cv.toDataURL('image/png'); img.src = url; };
+    const vid = isVideo(post);
+    pro.classList.toggle('is-two', !vid);
     const paintPro = () => {
       const on = !!passOf();
       pro.innerHTML = `
-        <button data-pro="reel"><i>${ICON.play || '▶'}</i>릴스 영상${on ? '' : '<em>PRO</em>'}</button>
+        ${vid ? `<button data-pro="reel"><i>▶</i>댓글 릴스${on ? '' : '<em>PRO</em>'}</button>` : ''}
         <button data-pro="face" class="${hiding ? 'is-on' : ''}"><i>◐</i>얼굴 가리기${on ? '' : '<em>PRO</em>'}</button>
         <button data-pro="mark" class="${!mark ? 'is-on' : ''}"><i>⌀</i>핀핀 표시 ${mark ? '끄기' : '켜기'}${on ? '' : '<em>PRO</em>'}</button>`;
       hint.textContent = hiding ? '가릴 얼굴을 톡 누르세요 · 다시 누르면 지워져요' : '이미지를 길게 눌러도 저장돼요';
@@ -531,7 +572,7 @@ export async function openCardView(host, post) {
     const showFull = () => {
       const f = document.createElement('div');
       f.className = 'savefull';
-      f.innerHTML = `<p>이미지를 길게 눌러 저장하세요</p><img src="${url}" alt="9:16 공유 카드" />${isKakao() ? `<button class="link" data-ext>${isAndroid() ? '크롬에서 열면 한 번에 저장돼요 · 외부 브라우저로 열기' : '사파리에서 열면 한 번에 저장돼요 · 주소 복사'}</button>` : ''}<button class="link" data-x>닫기</button>`;
+      f.innerHTML = `<p>이미지를 길게 눌러 저장하세요</p><img src="${url}" alt="저장할 이미지" />${isKakao() ? `<button class="link" data-ext>${isAndroid() ? '크롬에서 열면 한 번에 저장돼요 · 외부 브라우저로 열기' : '사파리에서 열면 한 번에 저장돼요 · 주소 복사'}</button>` : ''}<button class="link" data-x>닫기</button>`;
       const ext = $('[data-ext]', f);
       if (ext) ext.addEventListener('click', openExternal);
       view.appendChild(f);

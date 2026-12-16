@@ -1,4 +1,5 @@
 // 초대 링크를 연 친구의 첫 화면. 가입·설치·닉네임 입력 없이 사진 위를 눌러 바로 댓글을 단다.
+import { media } from '../media.js';
 import { get, serverMode, joinByCode, becomeGuest, renameMe, subscribe, roundPosts, nameOf, commentGate } from '../store.js';
 import { esc, toast, iga } from '../util.js';
 import { drawComments } from '../comments.js';
@@ -69,7 +70,7 @@ function inviteView(root) {
     sheet.innerHTML = `
       <div class="sheet__row" style="justify-content:space-between"><p class="sheet__msg" style="margin:0">방에서 쓸 이름이에요</p><button class="link" data-cancel>닫기</button></div>
       <input class="field" data-name maxlength="8" value="${esc(get().me.name)}" aria-label="내 이름" />
-      <button class="btn" data-go>사진 올리기</button>`;
+      <button class="btn" data-go>사진·영상 올리기</button>`;
     sec.appendChild(sheet);
     $('[data-cancel]', sheet).addEventListener('click', () => sheet.remove());
     $('[data-go]', sheet).addEventListener('click', () => {
@@ -104,7 +105,7 @@ function inviteView(root) {
       </div>
       <div class="invite__frame">
         <div class="photo" data-photo>
-          <img src="${post.img}" alt="${esc(nameOf(post.authorId, d))}의 사진" draggable="false" />
+          ${media(post, { attrs: 'draggable="false"', alt: `${nameOf(post.authorId, d)}의 사진` })}
           <div class="layer"></div>
         </div>
         <p class="invite__hint" data-hint></p>

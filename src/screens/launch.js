@@ -1,5 +1,6 @@
 // '출시 모습' 한 장: 웹에서는 위젯·확실한 알림이 안 되어서(기획서 '웹 시제품 한계와 대체'), 정식 앱이 되면 이렇게 온다는 걸 이 방의 실제 데이터로 그려 보여 준다.
 // 누르는 곳은 없다. 들어오는 길은 내 설정의 알림 줄 아래 작은 링크 하나.
+import { media } from '../media.js';
 import { get, nameOf, countdownText, commenterCount } from '../store.js';
 import { esc, fmtClock } from '../util.js';
 import { iga } from '../util.js';
@@ -16,7 +17,7 @@ export function launch(root) {
   const winner = (last && d.posts.find((p) => p.id === last.postId)) || today[today.length - 1] || d.posts[d.posts.length - 1] || null;
   const winName = winner ? (winner.authorId === d.me.id ? '나' : nameOf(winner.authorId, d)) : '지수';
   const comments = d.comments.filter((c) => today.some((p) => p.id === c.postId)).length;
-  const photo = winner ? `<img src="${winner.img}" alt="" />` : '';
+  const photo = winner ? media(winner) : '';
   const clock = fmtClock(now).replace(/^(오전|오후) /, '');
   const notif = (when, title, body) => `
     <div class="lm__n">

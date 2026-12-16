@@ -1,4 +1,5 @@
 // 사진 상세: 사진 74%, 말풍선 최대 15개, 눌러서 달기, 길게 눌러 원본, 옆으로 밀어 다음 친구 사진.
+import { media, isVideo } from '../media.js';
 import { get, setPullRate, setPostFlag, deleteComment, subscribe, nameOf, commentGate, ownerControlOn } from '../store.js';
 import { esc, toast, fmtClock } from '../util.js';
 import { ICON } from '../icons.js';
@@ -38,15 +39,15 @@ export function detail(root, { id }) {
     const owner = p.authorId === d.me.id;
     const canSave = owner || p.saveOpen;
     sec.innerHTML = `
-      <div class="ambient" aria-hidden="true"><img src="${p.img}" alt="" draggable="false" /></div>
+      <div class="ambient" aria-hidden="true">${media(p, { attrs: 'draggable="false"', play: false })}</div>
       <div class="detail__top">
         <button class="iconbtn" data-back aria-label="방으로 돌아가기">${ICON.back}</button>
         <div class="who">${owner ? '내 사진' : `${esc(nameOf(p.authorId, d))}의 사진`} · ${idx + 1}/${list.length}</div>
         <button class="iconbtn" data-eye aria-label="댓글 숨기기, 길게 누르면 보기 단계 바꾸기">${level === 'hidden' ? ICON.eyeOff : ICON.eye}</button>
-        <button class="savebtn ${canSave ? '' : 'is-off'}" data-save>짤 저장</button>
+        <button class="savebtn ${canSave ? '' : 'is-off'}" data-save>저장</button>
       </div>
       <div class="photo detail__photo ${navDir ? `from-${navDir}` : ''}" data-photo>
-        <img src="${p.img}" alt="${esc(nameOf(p.authorId, d))}의 사진" draggable="false" />
+        ${media(p, { attrs: 'draggable="false"', alt: `${nameOf(p.authorId, d)}의 ${isVideo(p) ? '영상' : '사진'}` })}
         <div class="layer"></div>
       </div>
       <div class="detail__bottom"></div>`;
@@ -85,7 +86,7 @@ export function detail(root, { id }) {
       ${
         owner
           ? `<div class="toggles">
-              <label>저장 허락 <button class="sw" role="switch" aria-checked="${p.saveOpen}" data-sw="saveOpen" aria-label="친구들도 짤 저장 허락"></button></label>
+              <label>저장 허락 <button class="sw" role="switch" aria-checked="${p.saveOpen}" data-sw="saveOpen" aria-label="친구들도 이미지 저장 허락"></button></label>
               ${control ? `<label>댓글 받기 <button class="sw" role="switch" aria-checked="${p.commentsOn}" data-sw="commentsOn" aria-label="댓글 받기"></button></label>` : ''}
             </div>
             <div class="small">${control ? '댓글을 길게 누르면 내 사진에서 지울 수 있어요' : hint}</div>`
@@ -96,7 +97,7 @@ export function detail(root, { id }) {
         const key = b.dataset.sw;
         setPostFlag(id, key, !cur()[key]).then(() => {
         const q = cur();
-        if (key === 'saveOpen') toast(q.saveOpen ? '친구들도 이 사진의 짤을 저장할 수 있어요' : '이제 나만 짤을 저장할 수 있어요');
+        if (key === 'saveOpen') toast(q.saveOpen ? '친구들도 이 사진을 이미지로 저장할 수 있어요' : '이제 나만 이미지로 저장할 수 있어요');
         else toast(q.commentsOn ? '댓글을 다시 받아요' : '댓글 받기를 껐어요');
         }).catch(() => toast('바꾸지 못했어요'));
       })

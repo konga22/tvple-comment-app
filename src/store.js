@@ -375,14 +375,17 @@ export function makeHostSleep() {
   });
 }
 
+// img: 사진 dataURL 글자, 또는 영상 파일(File/Blob). 영상은 이 기기 방식에선 이 화면 동안만 남는 주소로 둔다(저장 공간이 작아서)
 export function addPost(img) {
   if (serverMode) return act(() => sv.addPost(img));
+  const video = typeof img !== 'string';
   update((d) => {
     d.posts.push({
       id: `p_${uid()}`,
       roundId: d.round.id,
       authorId: d.me.id,
-      img,
+      img: video ? URL.createObjectURL(img) : img,
+      ...(video ? { kind: 'video' } : {}),
       hearts: [],
       saveOpen: false,
       commentsOn: true,

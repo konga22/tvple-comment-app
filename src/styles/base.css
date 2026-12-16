@@ -73,7 +73,7 @@ img { display: block; }
 
 /* ---- 사진과 댓글 ---- */
 .photo { position: relative; flex: none; width: min(100%, calc((var(--ph) - var(--reserve, 176px)) * 0.625)); margin: 0 auto; aspect-ratio: 5 / 8; background: var(--raised); overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.photo img, .photo video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .layer { position: absolute; inset: 0; pointer-events: none; }
 .layer.is-hidden .cm { opacity: 0 !important; transition: opacity 0.12s ease; }
 

@@ -1,4 +1,5 @@
 // 표지 발표: 오늘의 표지, 나머지 사진 한 줄, 주인이 저장 열기, 내일 호스트.
+import { media } from '../media.js';
 import { get, setPostFlag, subscribe, roundPosts, winnerPost, soloPost, nameOf, startNextRound } from '../store.js';
 import { esc, toast } from '../util.js';
 import { av } from '../avatar.js';
@@ -32,7 +33,7 @@ export function result(root) {
           <p class="h1">오늘은 ${esc(who)} 혼자 지킴</p>
           <p class="small" style="margin:0">사진이 2장은 있어야 표지가 정해져요 · 내일은 아무나 깨우기</p>
         </div>
-        <div class="photo"><img src="${solo.img}" alt="오늘 올라온 사진" draggable="false" /><div class="layer"></div></div>
+        <div class="photo">${media(solo, { attrs: 'draggable="false"', alt: '오늘 올라온 사진' })}<div class="layer"></div></div>
         <footer class="dock"><button class="btn" data-next>다음 라운드로 넘어가기</button></footer>`;
       sec.querySelector('[data-back]').addEventListener('click', () => go('#/'));
       sec.querySelector('[data-next]').addEventListener('click', () => {
@@ -70,7 +71,7 @@ export function result(root) {
     const second = w.saveOpen ? `${owner ? '내가' : `${esc(winner)}님이`} 오늘의 표지 저장을 열었어요 · ${next}` : next;
     let action;
     if (owner && !w.saveOpen) action = `<button class="btn" data-open>친구들도 저장하게 열기</button>`;
-    else if (owner || w.saveOpen) action = `<button class="btn" data-save>9:16 짤 저장</button>`;
+    else if (owner || w.saveOpen) action = `<button class="btn" data-save>이미지 저장</button>`;
     else action = `<button class="btn" disabled>표지 주인이 저장을 열면 저장할 수 있어요</button>`;
 
     sec.innerHTML = `
@@ -79,11 +80,11 @@ export function result(root) {
         <p class="h1 who">${av(w.authorId, nameOf(w.authorId, d), 32, d)}오늘의 표지 · ${esc(winner)}</p>
         <p class="small" style="margin:0">${d.round.topic ? `주제 ${esc(d.round.topic)} · ` : ''}${second}</p>
       </div>
-      <div class="photo">${ICON.crown}<img src="${w.img}" alt="오늘의 표지 사진" draggable="false" /><div class="layer"></div></div>
+      <div class="photo">${ICON.crown}${media(w, { attrs: 'draggable="false"', alt: '오늘의 표지 사진' })}<div class="layer"></div></div>
       ${
         others.length
           ? `<div class="strip" aria-label="오늘 올라온 나머지 사진">${others
-              .map((p) => `<button class="strip__it" data-id="${p.id}" aria-label="${esc(nameOf(p.authorId, d))}의 사진"><img src="${p.img}" alt="" loading="lazy" /></button>`)
+              .map((p) => `<button class="strip__it" data-id="${p.id}" aria-label="${esc(nameOf(p.authorId, d))}의 사진">${media(p, { attrs: 'loading="lazy"', play: false })}</button>`)
               .join('')}</div>`
           : ''
       }

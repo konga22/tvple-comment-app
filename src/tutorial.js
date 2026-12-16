@@ -16,9 +16,9 @@ const mark = () => {
 };
 
 const CARDS = [
-  { t: '매일 한 컷씩 올리는 우리 방', p: '방장이 방을 깨우면 친구들이 오늘 사진을 한 장씩 올려요.', art: 'photo' },
+  { t: '매일 한 컷씩 올리는 우리 방', p: '방장이 방을 깨우면 친구들이 오늘 사진이나 15초 영상을 하나씩 올려요.', art: 'photo' },
   { t: '사진 속 웃긴 자리에 댓글을 꽂아요', p: '원하는 곳을 누르면 말풍선이 핀처럼 꽂혀요. 첫 댓글은 공짜, 둘째부터는 내 사진을 올리면 돼요.', art: 'pin' },
-  { t: '밤 10시, 오늘의 표지', p: '댓글이 제일 많이 꽂힌 사진이 표지가 되고 9:16 짤로 바로 저장해요.', art: 'cover' },
+  { t: '밤 10시, 오늘의 표지', p: '댓글이 제일 많이 꽂힌 사진이 표지가 되고 이미지로 바로 저장해요.', art: 'cover' },
 ];
 
 const IMG = { photo: 'onboarding-1-wake', pin: 'onboarding-2-pin', lock: 'onboarding-3-join', cover: 'onboarding-4-cover' };

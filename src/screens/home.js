@@ -1,4 +1,5 @@
 // 우리 방 홈. 엄지가 누를 곳은 하단 버튼 하나, 역할에 따라 글자만 바뀐다.
+import { media } from '../media.js';
 import { get, subscribe, onTick, roundPosts, commenterCount, nameOf, iPosted, wakeEligibility, countdownText } from '../store.js';
 import { esc, iga } from '../util.js';
 import { av } from '../avatar.js';
@@ -39,7 +40,7 @@ export function home(root) {
         const crown = r.winnerPostId === p.id ? ICON.crown : '';
         const mine = p.authorId === d.me.id;
         return `<button class="tile" data-id="${p.id}" aria-label="${esc(nameOf(p.authorId, d))}의 사진, 댓글 단 사람 ${n}명">
-          <img src="${p.img}" alt="" loading="lazy" decoding="async" />${crown}
+          ${media(p, { attrs: 'loading="lazy" decoding="async"', play: false })}${crown}
           <span class="tile__meta"><span>${av(p.authorId, nameOf(p.authorId, d), 20, d)}${mine ? '내 사진' : esc(nameOf(p.authorId, d))}</span><span>${n}명 참여</span></span>
         </button>`;
       })

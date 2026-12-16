@@ -41,18 +41,30 @@ async function signed(paths) {
       }
     }
   }
+  // 처음 보는 파일은 앞 1바이트만 받아 파일 종류(사진·영상)를 알아 둔다. 한 번 알면 다시 묻지 않는다
+  await Promise.all(paths.filter((p) => urlCache.get(p)?.url && !kindCache.has(p) && !/avatar_/.test(p)).map(async (p) => {
+    try {
+      const r = await fetch(urlCache.get(p).url, { headers: { Range: 'bytes=0-0' } });
+      kindCache.set(p, /^video\//.test(r.headers.get('content-type') || '') ? 'video' : 'image');
+    } catch {}
+  }));
   return (p) => urlCache.get(p)?.url || '';
 }
+const kindCache = new Map();
+const kindOf = (p) => kindCache.get(p) || 'image';
 
-async function upload(path, dataUrl, upsert = false) {
-  const blob = await (await fetch(dataUrl)).blob();
+// data: 사진 dataURL 글자, 또는 영상 파일(Blob). 영상도 서버가 정한 같은 경로(…/<글 id>.jpg)에 올리고 파일 종류만 영상으로 적는다.
+// (서버 표·저장소 규칙을 바꾸지 않으려고. 받는 쪽은 파일 종류를 보고 영상인지 안다: kindOf)
+async function upload(path, data, upsert = false) {
+  const blob = typeof data === 'string' ? await (await fetch(data)).blob() : data;
+  const video = /^video\//.test(blob.type);
   const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), 90000); // 사진은 느린 망에서 오래 걸리니 90초
+  const timer = setTimeout(() => ac.abort(), video ? 240000 : 90000); // 느린 망: 사진 90초, 영상 4분
   let res;
   try {
     res = await fetch(`${URL_}/storage/v1/object/tvple-photos/${path}`, {
       method: 'POST',
-      headers: { apikey: KEY, Authorization: `Bearer ${token()}`, 'Content-Type': 'image/jpeg', ...(upsert ? { 'x-upsert': 'true' } : {}) },
+      headers: { apikey: KEY, Authorization: `Bearer ${token()}`, 'Content-Type': video ? blob.type : 'image/jpeg', ...(upsert ? { 'x-upsert': 'true' } : {}) },
       body: blob,
       signal: ac.signal,
     });
@@ -197,6 +209,7 @@ export async function load(nick) {
       roundId: p.round_id,
       authorId: p.author_id,
       img: urlOf(p.image_path),
+      kind: kindOf(p.image_path),
       hearts: [],
       saveOpen: p.save_open,
       commentsOn: p.comments_on,
@@ -251,8 +264,9 @@ export const renewRecovery = async () => {
   localStorage.setItem(CODE_KEY + ':' + roomId(), c);
   return c;
 };
-export async function addPost(dataUrl) {
+export async function addPost(data) {
   const p = await rpc('add_post', { p_room: roomId() });
-  await upload(p.image_path, dataUrl);
+  await upload(p.image_path, data);
+  if (typeof data !== 'string') kindCache.set(p.image_path, 'video');
   return p;
 }
