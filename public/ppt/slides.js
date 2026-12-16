@@ -95,16 +95,9 @@ export const SLIDES = [
     <p class="note">위 시험은 시험 계정으로 했고, 시험 방은 끝난 뒤 지웠다. 바깥 사용자는 아직 없다.</p>` },
 
   { covers: ['수익 모델'], html: `
-    <h2>드립은 계속 공짜로 두고,<br>오래 쌓인 방이 돈을 낸다</h2>
-    <div class="rows">
-      <div><span class="k">무료로 두는 것</span><span class="v">사진 올리기, 댓글 꽂기, 밤 10시 표지, 9:16 저장. 친구를 데려오는 행동에는 돈을 받지 않는다</span></div>
-      <div><span class="k">우리 방 패스</span><span class="v">방당 월 2,900원. 한 명이 내면 방 전원이 쓴다(5명 방이면 한 사람 580원). 30일 넘은 표지 보관, 방 꾸미기, 월말 어워즈 카드</span></div>
-      <div><span class="k">왜 낼까</span><span class="v">오래 쓴 방일수록 지우기 아까운 앨범이 쌓인다. 저장 비용이 드는 방이 곧 돈을 내는 방이다. 한 사람이 결제해 모두가 누리는 방식은 디스코드 서버 부스트와 같다</span></div>
-      <div><span class="k">시장</span><span class="v">Z세대 일상 사진 앱 셋로그의 월 이용자가 778만 명(2026년 5월 추정). 고등학생 129만 9,466명, 대학 등 재적 학생 301만 6,724명(2025년)</span></div>
-      <div><span class="k">먼저 잴 숫자</span><span class="v">만든 지 7일 뒤에도 사진이 2장 이상 올라오는 방의 비율. 방이 살아남아야 패스를 살 이유가 생긴다</span></div>
-    </div>
-    <p class="note">2단계는 쌓인 표지를 실물 포토북으로 뽑는 주문형 인쇄와 브랜드 한정 프레임. 결제는 시제품에 붙이지 않았다.</p>
-    <p class="note tiny">출처: 와이즈앱·리테일 추정(뉴시스 2026.6.5), 교육부·한국교육개발원 2025 교육기본통계(2025.8.28 발표 보도). 수익 모델은 Gemini 회의(티비플 030)에서 고르고 지휘 세션이 숫자를 다시 확인했다.</p>` },
+    <div class="revtop"><h2>드립은 공짜,<br>쌓인 방이 월 2,900원</h2><div class="money"><div><b>580원</b><span>5명 방이면 한 사람 몫. 한 명이 내면 방 전원</span></div><div><b>778만 명</b><span>Z세대 사진 앱 셋로그 월 이용자(2026.5 추정)</span></div><div><b>7일 뒤</b><span>먼저 잴 숫자: 7일 뒤에도 사진이 올라오는 방 비율</span></div></div></div>
+    <div class="shots"><figure><img src="img/rev-pin-pass.jpg" alt=""><figcaption><b>우리 방 패스</b>방 사람 얼굴마다 나눠 낼 몫</figcaption></figure><figure><img src="img/rev-pin-awards.jpg" alt=""><figcaption><b>월말 어워즈 카드</b>방 사진·댓글로 자동 계산</figcaption></figure><figure><img src="img/rev-pin-cork.jpg" alt=""><figcaption><b>방 꾸미기</b>켜면 방 보드가 코르크색으로</figcaption></figure></div>
+    <p class="note tiny">화면은 지금 배포된 앱(시연 방 ‘제주 졸업여행’, 결제 없이 켜고 끔). 출처: 와이즈앱·리테일 추정(뉴시스 2026.6.5), 교육부·한국교육개발원 2025 교육기본통계. 수익 모델은 Gemini 회의(티비플 030).</p>` },
 
   { covers: ['외부 공개 판단'], html: `
     <h2>링크만 받은 사람에게도<br>여기까지는 맡긴다</h2>
