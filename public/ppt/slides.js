@@ -19,13 +19,9 @@ export const SLIDES = [
       <div><span class="k">사진 꾸미기 앱</span><span class="v">혼자 스티커를 붙여 보내는 것. 친구들이 같은 사진에 같이 다는 자리가 없다</span></div>
     </div>` },
 
-  { covers: ['기존 방식 대비 효용'], html: `
-    <h2>같은 엽사 한 장,<br>드립이 표정 바로 옆에 남는다</h2>
-    <div class="two">
-      <div class="side"><h3>단톡방에서는</h3><p>사진을 올리고 위치를 말로 설명한다. 드립은 사진과 떨어져 쌓이고 다음 날 대화에 묻힌다.</p></div>
-      <div class="side on withshot"><img class="sideshot" src="img/cmp-pin-detail.jpg" alt=""><h3>핀핀에서는</h3><p>사진에서 웃긴 자리를 눌러 한 줄. 친구 화면에도 같은 자리에 말풍선으로 뜬다.</p><p>밤 10시에 가장 많은 친구가 댓글을 단 사진이 ‘오늘의 표지’가 되어 우리 방 앨범에 쌓이고, 이미지 한 장으로 바로 저장된다.</p></div>
-    </div>
-    <p class="note">다시 열 이유도 여기서 생긴다. 첫 댓글 1개는 공짜, 둘째부터는 오늘 내 사진을 1컷 올려야 한다. 표지 주인은 내일 방을 깨우는 호스트가 된다.</p>` },
+  { covers: ['기존 방식 대비 효용'], cls: 'cmp cmp1', html: `
+    <div class="cm-l"><h2>같은 엽사 한 장,<br>드립이 표정 바로 옆에 남는다</h2><div class="cm-t"><div class="side"><h3>단톡방에서는</h3><p>사진을 올리고 위치를 말로 설명한다. 드립은 사진과 떨어져 쌓이고 다음 날 대화에 묻힌다.</p></div><div class="side on"><h3>핀핀에서는</h3><p>사진에서 웃긴 자리를 눌러 한 줄. 친구 화면에도 같은 자리에 말풍선으로 뜬다.</p><p>밤 10시에 가장 많은 친구가 댓글을 단 사진이 ‘오늘의 표지’가 되어 우리 방 앨범에 쌓이고, 이미지 한 장으로 바로 저장된다.</p></div></div><p class="note">다시 열 이유도 여기서 생긴다. 첫 댓글 1개는 공짜, 둘째부터는 오늘 내 사진을 1컷 올려야 한다. 표지 주인은 내일 방을 깨우는 호스트가 된다.</p></div>
+    <div class="cm-r"><figure class="on"><img src="img/cmp-pin-detail.jpg" alt=""><figcaption>핀핀에서는</figcaption></figure></div>` },
 
   { covers: ['핵심 작업 완료', '예외 상황 대응'], cls: 'demo', html: `<div>
     <h2>지금 처음 연 사람으로<br>해 보겠습니다</h2>
@@ -39,13 +35,9 @@ export const SLIDES = [
     <p class="newtab"><a href="/" target="_blank" rel="noopener">새 탭에서 열기</a> · 사진 고르기가 슬라이드 안에서 막히면</p></div>
     <div class="live" id="live"><iframe title="핀핀 실제 앱" data-src="/"></iframe></div>` },
 
-  { covers: ['조건 변경'], html: `
-    <h2>같은 둘째 댓글이,<br>오늘 내 사진을 올렸는지에 따라 갈린다</h2>
-    <p class="lead">방 기본 설정은 ‘오늘 내 사진을 올려야 계속 달 수 있음’이다. 같은 사람이 같은 사진에 둘째 댓글을 달려 할 때 화면이 이렇게 달라진다.</p>
-    <div class="two">
-      <div class="side withshot"><img class="sideshot" src="img/cmp-pin-lock.jpg" alt=""><h3>오늘 내 사진 0장</h3><p>첫 댓글은 공짜로 달린다. 둘째를 달려 하면 “방금 1개 달았어요! 내 컷 올리면 오늘 마음껏 달 수 있어요”와 <b>지금 1컷 찍기</b>.</p><p>거절이 아니라 보상 말투로 바꾼 것이 사용자 결정이다.</p></div>
-      <div class="side on"><h3>오늘 내 사진 1장</h3><p>잠금이 풀려 같은 사진에 계속 단다. 표지 점수에는 한 사람이 한 사진에 5개까지만 센다.</p><p>방장이 잠금을 끄면 사진 없이도 누구나 계속 단다.</p></div>
-    </div>` },
+  { covers: ['조건 변경'], cls: 'cmp cmp1', html: `
+    <div class="cm-l"><h2>같은 둘째 댓글이,<br>오늘 내 사진을 올렸는지에 따라 갈린다</h2><p class="lead">방 기본 설정은 ‘오늘 내 사진을 올려야 계속 달 수 있음’이다. 같은 사람이 같은 사진에 둘째 댓글을 달려 할 때 화면이 이렇게 달라진다.</p><div class="cm-t"><div class="side"><h3>오늘 내 사진 0장</h3><p>첫 댓글은 공짜로 달린다. 둘째를 달려 하면 “방금 1개 달았어요! 내 컷 올리면 오늘 마음껏 달 수 있어요”와 <b>지금 1컷 찍기</b>.</p><p>거절이 아니라 보상 말투로 바꾼 것이 사용자 결정이다.</p></div><div class="side on"><h3>오늘 내 사진 1장</h3><p>잠금이 풀려 같은 사진에 계속 단다. 표지 점수에는 한 사람이 한 사진에 5개까지만 센다.</p><p>방장이 잠금을 끄면 사진 없이도 누구나 계속 단다.</p></div></div></div>
+    <div class="cm-r"><figure><img src="img/cmp-pin-lock.jpg" alt=""><figcaption>오늘 내 사진 0장</figcaption></figure></div>` },
 
   { covers: ['예외 상황 대응'], html: `
     <h2>망이 끊기거나 잘못 들어와도<br>방은 그대로 있다</h2>
@@ -94,10 +86,9 @@ export const SLIDES = [
     </div>
     <p class="note">위 시험은 시험 계정으로 했고, 시험 방은 끝난 뒤 지웠다. 바깥 사용자는 아직 없다.</p>` },
 
-  { covers: ['수익 모델'], html: `
-    <div class="revtop"><h2>댓글은 공짜,<br>릴스로 만들 땐 월 1,900원</h2><div class="money"><div><b>320원</b><span>6명 방이면 한 사람 몫. 한 명이 내면 방 전원</span></div><div><b>778만 명</b><span>Z세대 사진 앱 셋로그 월 이용자(2026.5 추정)</span></div><div><b>7일 뒤</b><span>먼저 잴 숫자: 7일 뒤에도 사진이 올라오는 방 비율</span></div></div></div>
-    <div class="shots"><figure><img src="img/rev-pin-video.jpg" alt=""><figcaption><b>15초 영상 올리기</b>사진처럼 영상 위에 댓글(무료)</figcaption></figure><figure><img src="img/rev-pin-reel.jpg" alt=""><figcaption><b>댓글 릴스</b>댓글이 톡톡 꽂히는 영상으로 저장</figcaption></figure><figure><img src="img/rev-pin-pass.jpg" alt=""><figcaption><b>스튜디오 패스</b>릴스·얼굴 가리기·한 번에 저장</figcaption></figure></div>
-    <p class="note tiny">화면은 지금 배포된 앱(시연 방 ‘제주 졸업여행’, 결제 없이 켜고 끔. 영상은 시연 사진으로 만든 6초 시험 영상). 출처: 와이즈앱·리테일 추정(뉴시스 2026.6.5), 교육부·한국교육개발원 2025 교육기본통계. 수익 모델은 Gemini 회의(티비플 031·032).</p>` },
+  { covers: ['수익 모델'], cls: 'rev', html: `
+    <div class="rv-l"><h2>댓글은 공짜,<br>릴스로 만들 땐 월 1,900원</h2><div class="nums"><div><b>320원</b><span>6명 방 한 사람 몫</span></div><div><b>778만 명</b><span>셋로그 월 이용자</span></div><div><b>7일 뒤</b><span>먼저 잴 재방문</span></div></div></div>
+    <div class="rv-r"><figure><img src="img/rev-pin-video.jpg" alt=""><figcaption>15초 영상</figcaption></figure><figure><img src="img/rev-pin-reel.jpg" alt=""><figcaption>댓글 릴스</figcaption></figure><figure><img src="img/rev-pin-pass.jpg" alt=""><figcaption>스튜디오 패스</figcaption></figure></div>` },
 
   { covers: ['외부 공개 판단'], html: `
     <h2>링크만 받은 친구도<br>여기까지는 혼자 쓸 수 있다</h2>
@@ -111,4 +102,9 @@ export const SLIDES = [
     <h2>오늘 엽사 한 장,<br>친구 표정 옆에 <span class="hl">핀 하나</span></h2>
     <p class="lead" data-url></p>
     <p class="by">감사합니다</p>` },
+  { cls: 'refs', html: `
+    <h2>참고와 출처</h2>
+    <div class="rows">
+      <div><span class="k">11쪽</span><span class="v">화면은 지금 배포된 앱(시연 방 ‘제주 졸업여행’, 결제 없이 켜고 끔. 영상은 시연 사진으로 만든 6초 시험 영상). 출처: 와이즈앱·리테일 추정(뉴시스 2026.6.5), 교육부·한국교육개발원 2025 교육기본통계. 수익 모델은 Gemini 회의(티비플 031·032).</span></div>
+    </div>` },
 ];
