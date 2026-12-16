@@ -23,7 +23,7 @@ export const SLIDES = [
     <h2>같은 엽사 한 장,<br>드립이 표정 바로 옆에 남는다</h2>
     <div class="two">
       <div class="side"><h3>단톡방에서는</h3><p>사진을 올리고 위치를 말로 설명한다. 드립은 사진과 떨어져 쌓이고 다음 날 대화에 묻힌다.</p></div>
-      <div class="side on withshot"><img class="sideshot" src="img/cmp-pin-detail.jpg" alt=""><h3>핀핀에서는</h3><p>사진에서 웃긴 자리를 눌러 한 줄. 친구 화면에도 같은 자리에 말풍선으로 뜬다.</p><p>밤 10시에 가장 많은 친구가 댓글을 단 사진이 ‘오늘의 표지’가 되어 우리 방 앨범에 쌓이고, 9:16 한 장으로 저장된다.</p></div>
+      <div class="side on withshot"><img class="sideshot" src="img/cmp-pin-detail.jpg" alt=""><h3>핀핀에서는</h3><p>사진에서 웃긴 자리를 눌러 한 줄. 친구 화면에도 같은 자리에 말풍선으로 뜬다.</p><p>밤 10시에 가장 많은 친구가 댓글을 단 사진이 ‘오늘의 표지’가 되어 우리 방 앨범에 쌓이고, 이미지 한 장으로 바로 저장된다.</p></div>
     </div>
     <p class="note">다시 열 이유도 여기서 생긴다. 첫 댓글 1개는 공짜, 둘째부터는 오늘 내 사진을 1컷 올려야 한다. 표지 주인은 내일 방을 깨우는 호스트가 된다.</p>` },
 
@@ -61,7 +61,7 @@ export const SLIDES = [
     <div class="rows">
       <div><span class="k">앱 대신 웹</span><span class="v">단톡방에 링크 하나 던지면 바로 들어와야 해서 설치 없는 웹. 가입도 없이 이름만 정한다</span></div>
       <div><span class="k">1등 대신 표지</span><span class="v">댓글 단 친구 수 → 댓글 수 → 먼저 올린 사진 순. 사진이 2장 이상일 때만 정한다</span></div>
-      <div><span class="k">사진 주인 보호</span><span class="v">9:16 저장은 사진 주인만, 주인이 열어 줘야 친구도. 방장이 켜 둔 방에서는 주인이 자기 사진 댓글을 지우거나 안 받을 수 있다</span></div>
+      <div><span class="k">사진 주인 보호</span><span class="v">이미지 저장은 사진 주인만, 주인이 열어 줘야 친구도. 방장이 켜 둔 방에서는 주인이 자기 사진 댓글을 지우거나 안 받을 수 있다</span></div>
       <div><span class="k">방장 복구 코드</span><span class="v">폰을 바꿔도 4자리 코드로 방장을 되찾는다. 서버에는 코드를 해시로만 둔다</span></div>
       <div><span class="k">AI가 좋아져도</span><span class="v">드립 한 줄은 AI가 대신 써 줄 수 있다. 하지만 같은 사진 앞에서 친구들이 같이 웃은 기록은 그 방에서만 생긴다</span></div>
     </div>` },
@@ -95,14 +95,14 @@ export const SLIDES = [
     <p class="note">위 시험은 시험 계정으로 했고, 시험 방은 끝난 뒤 지웠다. 바깥 사용자는 아직 없다.</p>` },
 
   { covers: ['수익 모델'], html: `
-    <div class="revtop"><h2>드립은 공짜,<br>쌓인 방이 월 2,900원</h2><div class="money"><div><b>580원</b><span>5명 방이면 한 사람 몫. 한 명이 내면 방 전원</span></div><div><b>778만 명</b><span>Z세대 사진 앱 셋로그 월 이용자(2026.5 추정)</span></div><div><b>7일 뒤</b><span>먼저 잴 숫자: 7일 뒤에도 사진이 올라오는 방 비율</span></div></div></div>
-    <div class="shots"><figure><img src="img/rev-pin-pass.jpg" alt=""><figcaption><b>우리 방 패스</b>방 사람 얼굴마다 나눠 낼 몫</figcaption></figure><figure><img src="img/rev-pin-awards.jpg" alt=""><figcaption><b>월말 어워즈 카드</b>방 사진·댓글로 자동 계산</figcaption></figure><figure><img src="img/rev-pin-cork.jpg" alt=""><figcaption><b>방 꾸미기</b>켜면 방 보드가 코르크색으로</figcaption></figure></div>
-    <p class="note tiny">화면은 지금 배포된 앱(시연 방 ‘제주 졸업여행’, 결제 없이 켜고 끔). 출처: 와이즈앱·리테일 추정(뉴시스 2026.6.5), 교육부·한국교육개발원 2025 교육기본통계. 수익 모델은 Gemini 회의(티비플 030).</p>` },
+    <div class="revtop"><h2>댓글은 공짜,<br>릴스로 만들 땐 월 1,900원</h2><div class="money"><div><b>320원</b><span>6명 방이면 한 사람 몫. 한 명이 내면 방 전원</span></div><div><b>778만 명</b><span>Z세대 사진 앱 셋로그 월 이용자(2026.5 추정)</span></div><div><b>7일 뒤</b><span>먼저 잴 숫자: 7일 뒤에도 사진이 올라오는 방 비율</span></div></div></div>
+    <div class="shots"><figure><img src="img/rev-pin-video.jpg" alt=""><figcaption><b>15초 영상 올리기</b>사진처럼 영상 위에 댓글(무료)</figcaption></figure><figure><img src="img/rev-pin-reel.jpg" alt=""><figcaption><b>댓글 릴스</b>댓글이 톡톡 꽂히는 영상으로 저장</figcaption></figure><figure><img src="img/rev-pin-pass.jpg" alt=""><figcaption><b>스튜디오 패스</b>릴스·얼굴 가리기·한 번에 저장</figcaption></figure></div>
+    <p class="note tiny">화면은 지금 배포된 앱(시연 방 ‘제주 졸업여행’, 결제 없이 켜고 끔. 영상은 시연 사진으로 만든 6초 시험 영상). 출처: 와이즈앱·리테일 추정(뉴시스 2026.6.5), 교육부·한국교육개발원 2025 교육기본통계. 수익 모델은 Gemini 회의(티비플 031·032).</p>` },
 
   { covers: ['외부 공개 판단'], html: `
     <h2>링크만 받은 친구도<br>여기까지는 혼자 쓸 수 있다</h2>
     <div class="two">
-      <div class="side on"><h3>링크만으로 되는 것</h3><p>링크로 방 들어가기, 사진 올리기, 사진 위 댓글, 밤 10시 표지와 앨범, 9:16 저장, 방장 넘기기·복구 코드</p></div>
+      <div class="side on"><h3>링크만으로 되는 것</h3><p>링크로 방 들어가기, 사진·15초 영상 올리기, 사진·영상 위 댓글, 밤 10시 표지와 앨범, 이미지 저장, 방장 넘기기·복구 코드</p></div>
       <div class="side"><h3>아직 안 되는 것</h3><p>푸시 알림(웹이라 카톡 소환 링크로 대신한다), 실제 카톡 안 브라우저에서 외부 브라우저 열기 확인, 링크만 알면 누구나 들어오는 방에서의 괴롭힘 대응</p></div>
     </div>
     <p class="note">다음 한 달: 과 동기·동아리 단톡방 세 곳에서 2주 써 보고, 7일째에도 사진을 올리는 사람 비율을 잰다.</p>` },
