@@ -34,7 +34,7 @@ route('/pass', pass);
 
 // 방을 열 때 한 번 시각을 계산한다 (서버 작업 없이)
 update(() => {});
-applyTheme();   // 우리 방 패스: 방 꾸미기(보드 색)
+applyTheme();   // 예전 우리 방 패스의 보드 색이 남아 있으면 지운다
 setInterval(tick, 1000);
 const boot = async () => {
   await initServer(); // 서버 방식이면 로그인하고 내 방을 읽는다

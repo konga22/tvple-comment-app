@@ -115,7 +115,7 @@ export function buildDemo(key, now = Date.now()) {
       authorId: idOf(p.by),
       img: photoSrc(p.file, R.today.length + i),
       hearts: mem.slice(0, 2 + (i % 2)).map((m) => m.id),
-      saveOpen: false,
+      saveOpen: true,   // 지난 표지는 주인이 저장을 열어 둔 것으로: 구경하는 사람도 9:16 저장·스튜디오 패스를 눌러 볼 수 있게
       commentsOn: true,
       ts: at,
     };

@@ -6,6 +6,7 @@ import { visibleComments } from './comments.js';
 import { copyText, toast, $ } from './util.js';
 import { ICON } from './icons.js';
 import { isKakao, isAndroid, openExternal } from './inapp.js';
+import { passOf, askPass } from './screens/pass.js';
 
 const W = 1080;
 const H = 1920;
@@ -54,7 +55,10 @@ function pin(c, x, y, r) {
   c.fill();
 }
 
-export async function renderCard(post) {
+// 카드 한 장을 '바탕(사진까지) + 댓글 하나하나 + 아랫줄'로 나눠 만든다. 사진 저장은 한 번에 겹쳐 그리고,
+// 스튜디오 패스의 릴스 영상은 같은 조각을 시간에 맞춰 하나씩 꽂는다.
+// faces: 흐리게 가릴 자리 [{x, y, r}](사진 기준 0~1), mark: 아랫줄 핀핀 표시·주소·QR을 넣을지, prompt: 지난 표지의 소환 멘트
+export async function buildScene(post, { faces = [], mark = true, prompt: pr = null } = {}) {
   const d = get();
   await Promise.all([
     ...['500', '700', '800'].map((w) => document.fonts.load(`${w} 40px Pretendard`, '핀핀 뭐해? 가나다라 1등 0123456789')),
@@ -73,7 +77,7 @@ export async function renderCard(post) {
   c.textBaseline = 'alphabetic';
   c.fillStyle = '#f4f4f2';
   c.font = `800 52px ${FONTD}`;
-  let prompt = `"${d.round.prompt || '뭐해?'}"`;
+  let prompt = `"${pr || d.round.prompt || '뭐해?'}"`;
   while (c.measureText(prompt).width > 640 && prompt.length > 4) prompt = `${prompt.slice(0, -2)}…"`;
   c.fillText(prompt, PX, 160);
   c.fillStyle = '#9a9ca3';
@@ -99,13 +103,72 @@ export async function renderCard(post) {
   c.clip();
   c.drawImage(img, PX, PY, PW, PH);
   c.restore();
+  for (const f of faces) blurSpot(c, PX + f.x * PW, PY + f.y * PH, f.r * PW);
 
   pin(c, W / 2, PY - 18, 20);
 
   // 댓글을 구워 넣는다 (최대 15개)
   const list = visibleComments(post.id, 'all');
+  const items = list.map((cm) => (cx, s = 1, alpha = 1) => drawComment(cx, cm, s, alpha));
+  // 아랫줄과 표지 배지는 따로(영상에서도 처음부터 보인다)
+  const foot = (fc) => drawFoot(fc, d, post, mark);
+  return { base: cv, items, foot };
+}
+
+export async function renderCard(post, o = {}) {
+  const sc = await buildScene(post, o);
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d');
+  c.drawImage(sc.base, 0, 0);
+  sc.items.forEach((f) => f(c));
+  sc.foot(c);
+  return cv;
+}
+
+// 얼굴 가리기: 그 자리를 작게 줄였다가 부드럽게 키워 동그랗게 흐린다(네모 모자이크가 아니라 흐림)
+function blurSpot(c, x, y, r) {
+  const ry = r * 1.12, sw = Math.round(r * 2), sh = Math.round(ry * 2);
+  // 작게 줄였다 키우기를 여러 번(4px까지) 해서 얼굴 윤곽이 남지 않게 흐린다
+  let src = document.createElement('canvas');
+  src.width = sw;
+  src.height = sh;
+  src.getContext('2d').drawImage(c.canvas, x - r, y - ry, sw, sh, 0, 0, sw, sh);
+  for (const s of [24, 10, 4]) {
+    const t = document.createElement('canvas');
+    t.width = s;
+    t.height = Math.round(s * 1.12);
+    const tc = t.getContext('2d');
+    tc.imageSmoothingQuality = 'high';
+    tc.drawImage(src, 0, 0, t.width, t.height);
+    src = t;
+  }
+  let up = src;
+  for (const s of [12, 40]) {
+    const t = document.createElement('canvas');
+    t.width = s;
+    t.height = Math.round(s * 1.12);
+    const tc = t.getContext('2d');
+    tc.imageSmoothingQuality = 'high';
+    tc.drawImage(up, 0, 0, t.width, t.height);
+    up = t;
+  }
+  c.save();
+  c.beginPath();
+  c.ellipse(x, y, r, ry, 0, 0, Math.PI * 2);
+  c.clip();
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(up, x - r, y - ry, r * 2, ry * 2);
+  c.fillStyle = 'rgba(255,255,255,.08)';
+  c.fill();
+  c.restore();
+}
+
+function drawComment(c, cm, s, alpha) {
   c.textBaseline = 'middle';
-  for (const cm of list) {
+  {
     const px = PX + cm.x * PW;
     const py = PY + cm.y * PH;
     const fs = (cm.style === 'barrage' ? 17 : 14) * K;
@@ -116,6 +179,13 @@ export async function renderCard(post) {
     const bh = fs * 1.25 + 12 * K;
     let bx = Math.min(Math.max(px - bw / 2, PX + 10), PX + PW - 10 - bw);
     let by;
+    c.save();   // 영상에서 꽂힐 때: 말풍선 가운데를 기준으로 커졌다가 제자리
+    c.globalAlpha = alpha;
+    if (s !== 1) {
+      c.translate(bx + bw / 2, py);
+      c.scale(s, s);
+      c.translate(-(bx + bw / 2), -py);
+    }
     if (cm.style === 'arrow') {
       by = Math.min(Math.max(py - bh - 8 * K, PY + 8), PY + PH - bh - 8);
       c.save();
@@ -157,10 +227,14 @@ export async function renderCard(post) {
       c.fillStyle = '#f5f2eb';
       c.fillText(cm.text, bx + padX, by + bh / 2);
     }
+    c.restore();
   }
 
+}
+
+function drawFoot(c, d, post, mark) {
   // 오늘의 표지 배지(책갈피 모양, 포인트색 하나)
-  if (d.round.winnerPostId === post.id) {
+  if (d.history.some((h) => h.postId === post.id) || d.round.winnerPostId === post.id) {
     c.fillStyle = '#ff3e2d';
     const cx = PX + 24;
     const cy = PY + 24;
@@ -175,6 +249,7 @@ export async function renderCard(post) {
     c.fill();
   }
 
+  if (!mark) return;   // 스튜디오 패스: 핀핀 표시·주소·QR 끄기
   // 아랫줄: 앱 이름 + 짧은 주소, 오른쪽 QR
   c.textBaseline = 'alphabetic';
   c.font = `800 64px ${FONTD}`;
@@ -209,10 +284,173 @@ export async function renderCard(post) {
       if (qr.isDark(r, k)) c.fillRect(qx + pad + k * cell, qy + pad + r * cell, Math.ceil(cell), Math.ceil(cell));
     }
   }
-  return cv;
+}
+
+/* ---------- 스튜디오 패스: 릴스 영상(댓글이 탁·탁·탁 꽂힘), 합본 릴스, 한 번에 저장(ZIP) ---------- */
+const easeBack = (k) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
+export const reelOk = () => !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream);
+// scenes: buildScene 결과 여러 개. seg: 한 장면 길이(ms). onProgress(0~1)
+export async function recordReel(scenes, { seg = 6000, onProgress } = {}) {
+  if (!reelOk()) throw new Error('이 브라우저는 영상 저장을 못 해요. 크롬이나 사파리 최신판에서 열어 주세요');
+  const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((x) => MediaRecorder.isTypeSupported(x));
+  if (!type) throw new Error('이 브라우저는 영상 저장을 못 해요');
+  const RW = 720, RH = 1280, k = RW / W;
+  const cv = document.createElement('canvas');
+  cv.width = RW;
+  cv.height = RH;
+  const c = cv.getContext('2d');
+  const frame = (t) => {
+    const i = Math.min(scenes.length - 1, Math.floor(t / seg)), local = t - i * seg, sc = scenes[i];
+    c.setTransform(k, 0, 0, k, 0, 0);
+    c.fillStyle = '#15161a';
+    c.fillRect(0, 0, W, H);
+    c.globalAlpha = Math.min(1, local / 260);   // 장면마다 사진이 스르륵
+    c.drawImage(sc.base, 0, 0);
+    c.globalAlpha = 1;
+    const n = sc.items.length, start = seg > 3000 ? 650 : 300;
+    const gap = Math.min(420, (seg - start - (seg > 3000 ? 1100 : 450)) / Math.max(n, 1));
+    sc.items.forEach((f, j) => {
+      const tj = start + j * gap;
+      if (local < tj) return;
+      const q = Math.min(1, (local - tj) / 200);
+      f(c, 0.55 + 0.45 * easeBack(q), Math.min(1, q * 2));
+    });
+    sc.foot(c);
+  };
+  frame(0);
+  const stream = cv.captureStream(30);
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 5e6 });
+  const chunks = [];
+  rec.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
+  const total = scenes.length * seg;
+  rec.start(200);
+  const t0 = performance.now();
+  await new Promise((res) => {
+    const step = () => {
+      const t = performance.now() - t0;
+      frame(Math.min(t, total - 1));
+      onProgress?.(Math.min(1, t / total));
+      if (t < total + 120) requestAnimationFrame(step);
+      else res();
+    };
+    requestAnimationFrame(step);
+  });
+  const done = new Promise((r) => (rec.onstop = r));
+  rec.stop();
+  await done;
+  stream.getTracks().forEach((x) => x.stop());
+  return new Blob(chunks, { type: type.split(';')[0] });
+}
+const extOf = (blob) => (/mp4/.test(blob.type) ? 'mp4' : 'webm');
+
+// 영상 미리보기 + 저장(폰은 공유 창으로 사진첩에, PC는 내려받기)
+export function showVideo(host, blob, name, back) {
+  const url = URL.createObjectURL(blob);
+  const v = document.createElement('div');
+  v.className = 'cardview reelview';
+  v.innerHTML = `<div class="cardview__bar"><button class="iconbtn" data-close aria-label="닫기">${ICON.back}</button><span class="small">릴스 영상 · ${Math.round(blob.size / 1024)}KB</span><span style="width:44px"></span></div>
+    <video src="${url}" autoplay loop muted playsinline></video>
+    <div class="cardview__btns"><button class="btn" data-vsave>영상 저장</button>${back ? '<button class="btn is-quiet" data-vback>사진으로</button>' : ''}</div>`;
+  host.appendChild(v);
+  const shut = () => { v.remove(); URL.revokeObjectURL(url); };
+  $('[data-close]', v).addEventListener('click', shut);
+  $('[data-vback]', v)?.addEventListener('click', shut);
+  addEventListener('hashchange', shut, { once: true });
+  $('[data-vsave]', v).addEventListener('click', async () => {
+    const file = new File([blob], `${name}.${extOf(blob)}`, { type: blob.type });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast('영상을 내려받았어요');
+  });
+  return v;
+}
+
+// 녹화 중 표시(진행 막대)
+function busyView(host, label) {
+  const b = document.createElement('div');
+  b.className = 'reelbusy';
+  b.innerHTML = `<p>${label}</p><div class="reelbusy__bar"><i></i></div><span class="small">영상은 폰 안에서 만들어요. 서버로 보내지 않아요</span>`;
+  host.appendChild(b);
+  return { set: (k) => ($('i', b).style.width = `${Math.round(k * 100)}%`), done: () => b.remove() };
+}
+export async function makeReel(host, posts, { seg, name, mark = true, faces = [], back = false } = {}) {
+  const bz = busyView(host, posts.length > 1 ? '합본 릴스 만드는 중' : '댓글이 꽂히는 영상 만드는 중');
+  try {
+    const d = get();
+    const scenes = [];
+    for (const p of posts) {
+      const h = d.history.find((x) => x.postId === p.id);
+      scenes.push(await buildScene(p, { mark, faces: posts.length === 1 ? faces : [], prompt: h?.prompt }));
+    }
+    const blob = await recordReel(scenes, { seg: seg || (posts.length > 1 ? 1900 : 6000), onProgress: bz.set });
+    bz.done();
+    return showVideo(host, blob, name || 'pinpin-reel', back);
+  } catch (e) {
+    bz.done();
+    toast(e.message || '영상을 만들지 못했어요');
+  }
+}
+
+// ZIP(압축 없이 묶기): 앨범 표지 카드 전부를 파일 하나로
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (u) => { let c = 0xffffffff; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], cen = [];
+  let off = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true); lh.setUint16(26, nm.length, true);
+    parts.push(new Uint8Array(lh.buffer), nm, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+    cen.push(new Uint8Array(ch.buffer), nm);
+    off += 30 + nm.length + sz;
+  }
+  const cs = cen.reduce((n, x) => n + x.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cs, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+export async function saveAll(host, posts, { mark = true } = {}) {
+  const bz = busyView(host, `표지 ${posts.length}장 묶는 중`);
+  try {
+    const d = get(), files = [];
+    for (let i = 0; i < posts.length; i++) {
+      const p = posts[i], h = d.history.find((x) => x.postId === p.id);
+      const cv = await renderCard(p, { mark, prompt: h?.prompt });
+      const b = await new Promise((r) => cv.toBlob(r, 'image/png'));
+      const dt = new Date(h?.at || p.ts);
+      files.push({ name: `${String(dt.getMonth() + 1).padStart(2, '0')}${String(dt.getDate()).padStart(2, '0')}_${i + 1}.png`, data: new Uint8Array(await b.arrayBuffer()) });
+      bz.set((i + 1) / posts.length);
+    }
+    const blob = zip(files);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${(d.room.name || 'pinpin').replace(/[\\/:*?"<>|]/g, '')}_표지모음.zip`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    bz.done();
+    toast(`표지 ${files.length}장을 한 파일로 내려받았어요`);
+  } catch (e) {
+    bz.done();
+    toast(e.message || '묶지 못했어요');
+  }
 }
 
 // 카드 미리보기 화면. 길게 눌러 저장도 되고, 버튼으로 공유 창을 열 수도 있다.
+// 스튜디오 패스 줄: 릴스 영상 · 얼굴 가리기(사진을 톡 누르면 흐림) · 핀핀 표시 끄기. 패스가 꺼진 방에서 누르면 패스 안내가 뜬다.
 export async function openCardView(host, post) {
   const view = document.createElement('div');
   view.className = 'cardview';
@@ -227,9 +465,12 @@ export async function openCardView(host, post) {
   $('[data-close]', view).addEventListener('click', () => view.remove());
   addEventListener('hashchange', () => view.remove(), { once: true }); // 뒤로 가기·화면 이동 때 카드가 남지 않게
 
+  let faces = [], mark = true, hiding = false, cv, url;
+  const h = get().history.find((x) => x.postId === post.id);
+  const opts = () => ({ faces, mark, prompt: h?.prompt });
   try {
-    const cv = await renderCard(post);
-    const url = cv.toDataURL('image/png');
+    cv = await renderCard(post, opts());
+    url = cv.toDataURL('image/png');
     const link = inviteLink(get());
     $('[data-loading]', view).remove();
     const img = document.createElement('img');
@@ -241,10 +482,48 @@ export async function openCardView(host, post) {
     hint.style.margin = '0';
     hint.textContent = '이미지를 길게 눌러도 저장돼요';
     view.appendChild(hint);
+    const pro = document.createElement('div');
+    pro.className = 'cardpro';
+    view.appendChild(pro);
     const row = document.createElement('div');
     row.className = 'cardview__btns';
     row.innerHTML = '<button class="btn" data-card-save>저장</button><button class="btn is-quiet" data-card-share>공유</button>';
     view.appendChild(row);
+
+    const repaint = async () => { cv = await renderCard(post, opts()); url = cv.toDataURL('image/png'); img.src = url; };
+    const paintPro = () => {
+      const on = !!passOf();
+      pro.innerHTML = `
+        <button data-pro="reel"><i>${ICON.play || '▶'}</i>릴스 영상${on ? '' : '<em>PRO</em>'}</button>
+        <button data-pro="face" class="${hiding ? 'is-on' : ''}"><i>◐</i>얼굴 가리기${on ? '' : '<em>PRO</em>'}</button>
+        <button data-pro="mark" class="${!mark ? 'is-on' : ''}"><i>⌀</i>핀핀 표시 ${mark ? '끄기' : '켜기'}${on ? '' : '<em>PRO</em>'}</button>`;
+      hint.textContent = hiding ? '가릴 얼굴을 톡 누르세요 · 다시 누르면 지워져요' : '이미지를 길게 눌러도 저장돼요';
+      img.classList.toggle('is-hiding', hiding);
+    };
+    paintPro();
+    pro.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pro]');
+      if (!b) return;
+      const act = async () => {
+        if (b.dataset.pro === 'reel') return makeReel(host, [post], { mark, faces, back: true, name: 'pinpin-reel' });
+        if (b.dataset.pro === 'face') { hiding = !hiding; paintPro(); return; }
+        if (b.dataset.pro === 'mark') { mark = !mark; paintPro(); await repaint(); }
+      };
+      if (!passOf()) return askPass(host, () => { paintPro(); act(); });
+      act();
+    });
+    // 얼굴 가리기: 카드 이미지 위 누른 자리를 사진 좌표로 바꿔 흐림 동그라미를 넣고 뺀다
+    img.addEventListener('click', async (e) => {
+      if (!hiding) return;
+      const r = img.getBoundingClientRect();
+      const sc = Math.min(r.width / W, r.height / H), ox = r.left + (r.width - W * sc) / 2, oy = r.top + (r.height - H * sc) / 2;
+      const x = ((e.clientX - ox) / sc - PX) / PW, y = ((e.clientY - oy) / sc - PY) / PH;
+      if (x < 0 || x > 1 || y < 0 || y > 1) return;
+      const hit = faces.findIndex((f) => Math.hypot((f.x - x) * PW, (f.y - y) * PH) < f.r * PW);
+      if (hit >= 0) faces.splice(hit, 1);
+      else faces.push({ x, y, r: 0.1 });
+      await repaint();
+    });
 
     // 카톡·인스타 같은 인앱 브라우저는 다운로드·공유가 막히는 일이 많다. 그때는 완성 이미지를 크게 띄우고 길게 눌러 저장하게 한다.
     const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
@@ -320,5 +599,3 @@ export async function openCardView(host, post) {
     }
   }
 }
-
-

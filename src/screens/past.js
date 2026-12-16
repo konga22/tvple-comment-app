@@ -3,7 +3,9 @@ import { get, nameOf, commenterCount } from '../store.js';
 import { esc } from '../util.js';
 import { ICON } from '../icons.js';
 import { go } from '../router.js';
-import { passOf, awardsCard } from './pass.js';
+import { passOf, askPass, PRICE } from './pass.js';
+import { makeReel, saveAll } from '../card.js';
+import { toast } from '../util.js';
 
 const fmtDay = (ts) => {
   const d = new Date(ts);
@@ -22,7 +24,11 @@ export function past(root) {
       <div class="scroll">
         <div class="past">
           <h1 class="h1">우리 방 앨범</h1>
-          ${passOf(d) ? awardsCard(d) : `<button class="pass__ban" data-pass><b>무료 방은 최근 30일 표지만 남아요</b><span>우리 방 패스 · 월 2,900원, 한 명이 내면 방 전원 ›</span></button>`}
+          ${items.length ? `<div class="past__pro">
+            <button data-pro="mont"><b>합본 릴스</b><span>표지 ${Math.min(items.length, 8)}장을 영상 하나로</span>${passOf(d) ? '' : '<em>PRO</em>'}</button>
+            <button data-pro="zip"><b>한 번에 저장</b><span>표지 카드 ${items.length}장을 파일 하나로</span>${passOf(d) ? '' : '<em>PRO</em>'}</button>
+          </div>` : ''}
+          ${passOf(d) ? '' : `<button class="pass__ban" data-pass><b>무료 방은 최근 30일 표지만 남아요</b><span>스튜디오 패스 · 월 ${PRICE.toLocaleString('ko-KR')}원, 한 명이 내면 방 전원 ›</span></button>`}
           ${
             items.length
               ? items
@@ -42,5 +48,18 @@ export function past(root) {
     </section>`;
   root.querySelector('[data-back]').addEventListener('click', () => go('#/'));
   root.querySelector('[data-pass]')?.addEventListener('click', () => go('#/pass'));
+  const host = document.getElementById('phone');
+  root.querySelectorAll('[data-pro]').forEach((b) => b.addEventListener('click', () => {
+    const posts = items.map((x) => x.p);
+    const act = () => {
+      if (b.dataset.pro === 'zip') return saveAll(host, posts);
+      if (posts.length < 2) return toast('표지가 2장 이상 모이면 합본을 만들 수 있어요');
+      // 15초 안에 들어가게: 장면 하나 1.4~3초, 최근 표지 8장까지
+      const list = posts.slice(0, 8).reverse();
+      makeReel(host, list, { seg: Math.max(1400, Math.min(3000, 15000 / list.length)), name: 'pinpin-album' });
+    };
+    if (!passOf()) return askPass(host, () => { past(root); act(); });
+    act();
+  }));
   root.querySelectorAll('.past__row').forEach((b) => b.addEventListener('click', () => go(`#/photo/${b.dataset.id}`)));
 }

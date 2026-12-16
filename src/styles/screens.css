@@ -249,11 +249,7 @@
 .hello__hero { aspect-ratio: auto; flex: 1 1 0; min-height: 220px; max-height: 440px; }
 .hello__list { flex: none; }
 
-/* ---- 우리 방 패스(2026-12-16): 나눠 내기 그림 · 지난 표지 보관 · 방 꾸미기 · 월말 어워즈 카드 ---- */
-html[data-theme="cork"] { --bg: #3a2b1f; --card: #4a3828; }
-html[data-theme="sea"] { --bg: #13212e; --card: #1d2f40; }
-html[data-theme="plum"] { --bg: #2a1826; --card: #3a2334; }
-html[data-theme] body, html[data-theme] #phone { transition: background-color .3s ease; }
+/* ---- 스튜디오 패스 화면 공통(나눠 내기 그림 · 30일 안내) ---- */
 .pass { display: flex; flex-direction: column; gap: var(--s5, 24px); padding: var(--s2) var(--s4) var(--s4); }
 .pass h2 { margin: 0; font-size: 17px; font-weight: 800; }
 .pass__split { display: flex; flex-direction: column; gap: var(--s3, 12px); }
@@ -264,28 +260,54 @@ html[data-theme] body, html[data-theme] #phone { transition: background-color .3
 .pass__split p b { color: var(--accent); }
 .pass__perk { display: flex; flex-direction: column; gap: 8px; }
 .pass__perk .small { margin: 0; }
-.pass__strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.pass__strip > span { aspect-ratio: 3 / 4; border-radius: 6px; overflow: hidden; background: var(--card); }
-.pass__strip img { width: 100%; height: 100%; object-fit: cover; }
-.pass__lock { display: grid; place-items: center; text-align: center; font-size: 10.5px; line-height: 1.3; font-weight: 700; color: var(--ink2); border: 1.5px dashed var(--line); background: transparent !important; }
-.pass__lock.is-open { color: var(--accent); border-color: var(--accent); }
-.pass__themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.pass__themes button { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--ink2); }
-.pass__themes i { width: 100%; aspect-ratio: 1; border-radius: 12px; background: var(--c); border: 2px solid var(--line); }
-.pass__themes .on { color: var(--ink); }
-.pass__themes .on i { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
 .pass__ban { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 14px; background: var(--raised); margin-bottom: var(--s3, 12px); }
 .pass__ban b { font-size: 14.5px; }
 .pass__ban span { font-size: 13px; color: var(--accent); font-weight: 700; }
 /* 월말 어워즈 카드: 인화지처럼 흰 바탕, 캡처해서 올리기 좋게 */
-.awcard { background: #f6f3ec; color: #15161a; border-radius: 6px; padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); transform: rotate(-1.2deg); margin: 4px 6px 12px; }
-.awcard__top { display: flex; justify-content: space-between; align-items: baseline; }
-.awcard__top b { font-size: 16px; font-weight: 800; }
-.awcard__top span { font-size: 13px; font-weight: 800; color: #ff4a3a; }
-.awcard__photo { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 3px; }
-.awcard__photo img { width: 100%; height: 100%; object-fit: cover; }
-.awcard__photo span { position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: 999px; background: rgba(21, 22, 26, .82); color: #fff; font-size: 11.5px; font-weight: 700; }
-.awcard__rows { display: flex; flex-direction: column; gap: 8px; }
-.awcard__rows div { display: grid; grid-template-columns: 30px 48px 1fr auto; align-items: center; gap: 8px; font-size: 14px; }
-.awcard__rows span { font-size: 12px; font-weight: 800; color: #ff4a3a; }
-.awcard__rows em { font-style: normal; font-size: 12.5px; color: #555; }
+
+/* 스튜디오 패스(2026-12-17): 9:16 저장 화면 PRO 줄, 릴스 영상, 패스 안내 시트, 앨범 위 버튼 */
+.cardpro { width: 100%; max-width: 358px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cardpro button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 4px 8px; border-radius: 12px; background: var(--chip); color: var(--ink); font-size: 12.5px; font-weight: 700; line-height: 1.2; }
+.cardpro button i { font-style: normal; font-size: 16px; line-height: 1; }
+.cardpro button svg { width: 18px; height: 18px; }
+.cardpro button.is-on { background: var(--accent); color: var(--on-accent); }
+.cardpro em, .past__pro em { position: absolute; top: -6px; right: 4px; padding: 1px 5px; border-radius: 6px; background: var(--pin); color: #fff; font-style: normal; font-size: 9.5px; font-weight: 800; letter-spacing: .02em; }
+.cardview img.is-hiding { cursor: crosshair; outline: 2px dashed var(--accent); outline-offset: 3px; }
+.reelview video { flex: 1; min-height: 0; max-width: 100%; aspect-ratio: 9 / 16; object-fit: contain; border-radius: 8px; }
+.reelbusy { position: absolute; inset: 0; z-index: 45; background: rgba(15, 16, 19, .92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s3); padding: var(--s5); text-align: center; }
+.reelbusy p { margin: 0; font-weight: 800; font-size: 17px; }
+.reelbusy__bar { width: 70%; height: 6px; border-radius: 3px; background: var(--chip); overflow: hidden; }
+.reelbusy__bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .15s linear; }
+.passask { position: absolute; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0); display: flex; align-items: flex-end; transition: background .2s; }
+.passask.is-in { background: rgba(0, 0, 0, .5); }
+.passask__sheet { width: 100%; background: var(--card); border-radius: var(--r-sheet) var(--r-sheet) 0 0; padding: var(--s4) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; transform: translateY(100%); transition: transform .24s cubic-bezier(.2, .8, .2, 1); }
+.passask.is-in .passask__sheet { transform: none; }
+.passask__t { font-size: 18px; font-weight: 800; }
+.passask ul { margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; color: var(--ink2); }
+.passask ul b { color: var(--ink); }
+.passask p { margin: 2px 0 0; font-size: 13.5px; color: var(--accent); font-weight: 700; }
+.passask__row { display: flex; justify-content: space-between; }
+.pass__lead { margin: -14px 0 0; font-size: 15px; color: var(--ink2); }
+.pass__perk { display: grid; grid-template-columns: 112px 1fr; gap: 14px; align-items: center; }
+.pass__perk h2 { margin: 0 0 4px; font-size: 16px; }
+.pass__demo { position: relative; aspect-ratio: 9 / 16; border-radius: 10px; overflow: hidden; background: #000; }
+.pass__demo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pass__demo.reel span { position: absolute; transform: translate(-50%, -50%) scale(0); padding: 2px 6px; border-radius: 9px; background: #17171a; color: #f5f2eb; font-size: 8.5px; font-weight: 800; white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis; animation: ppop 4.2s cubic-bezier(.34, 1.56, .64, 1) infinite; }
+@keyframes ppop { 0% { transform: translate(-50%, -50%) scale(0); opacity: 0; } 6%, 82% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 92%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+.pass__rec { position: absolute; left: 6px; top: 6px; font-style: normal; font-size: 9.5px; font-weight: 800; color: #fff; background: rgba(0, 0, 0, .5); padding: 1px 5px; border-radius: 5px; }
+.pass__demo.face b { position: absolute; width: 30%; aspect-ratio: 1 / 1.12; transform: translate(-50%, -50%); border-radius: 50%; backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); box-shadow: 0 0 0 1.5px rgba(255, 212, 59, .8); }
+.pass__demo.face u { position: absolute; left: 66%; top: 52%; width: 14px; height: 14px; border-radius: 50%; background: rgba(255, 255, 255, .85); animation: ptap 2.2s ease-in-out infinite; }
+@keyframes ptap { 0%, 60%, 100% { transform: scale(1); opacity: .85; } 30% { transform: scale(.7); opacity: 1; } }
+.pass__demo.mont img { opacity: 0; animation: pmont 5s linear infinite; animation-delay: calc(var(--i) * 1s); }
+@keyframes pmont { 0% { opacity: 0; transform: scale(1.08); } 4%, 20% { opacity: 1; } 24%, 100% { opacity: 0; transform: scale(1); } }
+.pass__demo.mont img:first-child { opacity: 1; animation: none; }
+.pass__demo.mont > i { position: absolute; right: 6px; bottom: 6px; font-style: normal; font-size: 9.5px; font-weight: 800; color: #fff; background: rgba(0, 0, 0, .5); padding: 1px 5px; border-radius: 5px; }
+.pass__mini { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pass__mini div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--chip); }
+.pass__mini b { font-size: 14px; }
+.pass__mini span { font-size: 12px; color: var(--ink2); line-height: 1.35; }
+.past__pro { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.past__pro button { position: relative; display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 11px 12px; border-radius: 12px; background: var(--chip); color: var(--ink); }
+.past__pro b { font-size: 14.5px; }
+.past__pro span { font-size: 12px; color: var(--ink2); line-height: 1.35; }
+@media (prefers-reduced-motion: reduce) { .pass__demo.reel span, .pass__demo.mont img, .pass__demo.face u { animation: none; opacity: 1; transform: translate(-50%, -50%); } .pass__demo.mont img { transform: none; } }

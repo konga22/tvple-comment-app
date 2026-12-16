@@ -51,7 +51,7 @@ export function home(root) {
           <div class="home__row">
             <span class="home__title">${esc(d.room.name)} · 오늘 호스트 ${esc(host)}</span>
           </div>
-          <div class="home__links"><button class="link" data-go="past">우리 방 앨범</button><button class="link" data-go="settings">방 설정</button><button class="link" data-go="me">내 설정</button><button class="link" data-go="pass">우리 방 패스</button></div>
+          <div class="home__links"><button class="link" data-go="past">우리 방 앨범</button><button class="link" data-go="settings">방 설정</button><button class="link" data-go="me">내 설정</button><button class="link" data-go="pass">스튜디오 패스</button></div>
           ${promptHtml}
           <div class="home__count" data-count>${esc(countdownText(d))}</div>
         </header>
