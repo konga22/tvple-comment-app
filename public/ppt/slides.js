@@ -67,16 +67,19 @@ export const SLIDES = [
     </div>
     <p class="note">기획 제안도 같은 식으로 걸렀다. Gemini 회의 뒤 매일 1등을 뽑는 순위 경쟁을 ‘오늘의 표지’로 바꿨고, 카톡 안 브라우저에서 크롬으로 로그인 토큰을 주소로 넘기는 방법은 토큰이 기록에 남고 두 브라우저가 서로 로그아웃시켜 버려서 버렸다.</p>` },
 
-  { covers: ['Git으로 확인한 개선'], html: `
+  { covers: ['Git으로 확인한 개선'], cls: 'prf', html: `
+    <div class="pf-l">
     <h2>일부러 큰 방을 만들어 보니,<br>1,001번째 댓글부터 사라졌다</h2>
     <div class="rows">
       <div><span class="k">본 것</span><span class="v">시험 계정 24개로 사진 24장·댓글 2,399개를 단 방에서, 1,001번째부터의 최신 댓글이 화면에 안 나오고 2초마다 약 820KB를 다시 받았다</span></div>
       <div><span class="k">원인</span><span class="v">서버는 한 번에 1,000줄까지만 돌려주는데, 앱은 “개수가 다르면 전체 다시 읽기”를 했다. 개수가 영영 안 맞아 끝없이 다시 읽었다</span></div>
-      <div><span class="k">커밋 7db9aea</span><span class="v">src/backend/server.js 16줄 추가, 4줄 삭제. 1,000줄씩 나눠 끝까지 읽게 고친 뒤 한 번 읽는 양이 426KB+395KB에서 49KB로, 전체 다시 읽기는 0번</span></div>
+      <div><span class="k">해결</span><span class="v">1,000줄씩 나눠 개수가 맞을 때까지 끝까지 읽게 했다. 한 번 읽는 양이 426KB+395KB에서 49KB로, 전체 다시 읽기는 0번</span></div>
     </div>
-    <p class="note">12월 12일부터 나흘 동안 커밋 113개, 그중 실제로 써 보며 찾은 버그 수정이 19개다. 망이 끊긴 순간 앱을 열면 방을 잃던 문제도 그중 하나다.</p>` },
+    <p class="note">커밋 7db9aea(src/backend/server.js 16줄 추가·4줄 삭제). 12월 12일부터 나흘 동안 커밋 113개, 그중 실제로 써 보며 찾은 버그 수정이 19개다. 망이 끊긴 순간 앱을 열면 방을 잃던 문제도 그중 하나다.</p></div>
+    <figure class="pf-r"><img src="img/proof-git.png" alt="고친 커밋과 그날 시험 기록을 12월 17일 다시 실행한 화면"></figure>` },
 
-  { covers: ['실제 사용 사례'], html: `
+  { covers: ['실제 사용 사례'], cls: 'prf', html: `
+    <div class="pf-l">
     <h2>친구 단톡방에 풀기 전에,<br>시험 계정으로 먼저 부딪쳐 봤다</h2>
     <div class="rows">
       <div><span class="k">두 폰 동시 댓글</span><span class="v">휴대폰 크기 창 둘이 같은 사진에 12번 동시에 달아 12번 모두 성공. 두 화면의 댓글 목록이 똑같았다(빠짐·겹침 0)</span></div>
@@ -84,7 +87,8 @@ export const SLIDES = [
       <div><span class="k">아무 데나 누르기</span><span class="v">한 판에 200~220번씩 6판. 방장 복구 코드 ‘보기’ 버튼 오류 1개를 찾아 고쳤다</span></div>
       <div><span class="k">들은 말로 고친 것</span><span class="v">첫 화면이 바로 방 만들기라 어렵다는 말에 첫 화면과 사용법 세 장을 새로 넣었다</span></div>
     </div>
-    <p class="note">위 시험은 시험 계정으로 했고, 시험 방은 끝난 뒤 지웠다. 바깥 사용자는 아직 없다.</p>` },
+    <p class="note">위 시험은 시험 계정으로 했고, 시험 방은 끝난 뒤 지웠다. 바깥 사용자는 아직 없다.</p></div>
+    <figure class="pf-r"><img src="img/proof-use.png" alt="시험 기록과 다시 돌린 시험을 12월 17일 실행한 화면"></figure>` },
 
   { covers: ['수익 모델'], cls: 'rev', html: `
     <div class="rv-l"><h2>댓글은 공짜,<br>릴스로 만들 땐 월 1,900원</h2><div class="nums"><div><b>320원</b><span>6명 방 한 사람 몫</span></div><div><b>778만 명</b><span>셋로그 월 이용자</span></div><div><b>7일 뒤</b><span>먼저 잴 재방문</span></div></div></div>
